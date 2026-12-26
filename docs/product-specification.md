@@ -360,7 +360,7 @@ Initially, this project is best implemented as a **Modular Monolith**, not as mi
 | Backend         | NestJS + TypeScript, shared by web and mobile                |
 | Web UI          | Tailwind CSS + shadcn/ui                                     |
 | Database        | PostgreSQL, accessed only by the backend                     |
-| ORM             | Drizzle or Prisma                                            |
+| ORM             | Drizzle                                                      |
 | Validation      | Zod                                                          |
 | Data Fetching   | TanStack Query in parts that need client interaction         |
 | Local UI State  | React State, and Zustand only where necessary                |
@@ -368,9 +368,9 @@ Initially, this project is best implemented as a **Modular Monolith**, not as mi
 | Testing         | Vitest + Playwright                                          |
 | Deployment      | A hosting environment compatible with Next.js, NestJS, and PostgreSQL |
 
-Web, mobile, and backend were chosen by the product owner; see [ADR 0001](decisions/0001-shared-nestjs-backend.md). The remaining rows are proposals.
+Web, mobile, and backend were chosen by the product owner; see [ADR 0001](decisions/0001-shared-nestjs-backend.md). PostgreSQL and Drizzle are settled in [ADR 0002](decisions/0002-postgresql-and-drizzle.md). The remaining rows are proposals.
 
-The final choice of ORM, hosting service, and authentication method must be made after reviewing the operational needs.
+The final choice of hosting service and authentication method must be made after reviewing the operational needs.
 
 ### Architecture principles
 

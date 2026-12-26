@@ -1,4 +1,12 @@
-import { Controller, Get } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Logger,
+  ServiceUnavailableException,
+} from '@nestjs/common';
+import { InjectDrizzle } from '@nestjs/drizzle';
+import { sql } from 'drizzle-orm';
+import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
 export interface HealthResponse {
   status: 'ok';
@@ -6,8 +14,18 @@ export interface HealthResponse {
 
 @Controller('health')
 export class HealthController {
+  private readonly logger = new Logger(HealthController.name);
+
+  constructor(@InjectDrizzle() private readonly db: NodePgDatabase) {}
+
   @Get()
-  check(): HealthResponse {
+  async check(): Promise<HealthResponse> {
+    try {
+      await this.db.execute(sql`select 1`);
+    } catch (error) {
+      this.logger.error('Database is unreachable', error);
+      throw new ServiceUnavailableException('Database is unreachable');
+    }
     return { status: 'ok' };
   }
 }

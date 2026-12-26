@@ -4,6 +4,7 @@ One place to manage your time, money, and life.
 
 - [Product specification](docs/product-specification.md)
 - [ADR 0001: One NestJS backend for web and mobile](docs/decisions/0001-shared-nestjs-backend.md)
+- [ADR 0002: PostgreSQL with Drizzle ORM](docs/decisions/0002-postgresql-and-drizzle.md)
 
 ## Structure
 
@@ -15,10 +16,13 @@ One place to manage your time, money, and life.
 
 ## Getting started
 
-Install once from the repository root:
+Docker is required for the local database. From the repository root:
 
 ```bash
 npm install
+cp apps/api/.env.example apps/api/.env
+npm run db:up
+npm run db:migrate
 ```
 
 Then run each app in its own terminal:
@@ -35,10 +39,22 @@ npm run dev:mobile
 | ------ | --------------------- | ------------------------------------------------------------ |
 | api    | `PORT`                | `4000`                                                       |
 | api    | `CORS_ORIGINS`        | `http://localhost:3100` (comma-separated)                    |
+| api    | `DATABASE_URL`        | required, see `apps/api/.env.example`                        |
 | web    | `API_URL`             | `http://localhost:4000`                                      |
 | mobile | `EXPO_PUBLIC_API_URL` | `http://localhost:4000` (`http://10.0.2.2:4000` on Android)  |
 
-For web and mobile, copy the app's `.env.example` to `.env.local`. On a physical device, set `EXPO_PUBLIC_API_URL` to your computer's LAN address. The API reads its variables from the process environment.
+For web and mobile, copy the app's `.env.example` to `.env.local`. On a physical device, set `EXPO_PUBLIC_API_URL` to your computer's LAN address. The API reads `apps/api/.env`; variables already set in the environment win.
+
+## Database
+
+PostgreSQL listens on port `5442` locally. After changing `apps/api/src/db/schema.ts`:
+
+```bash
+npm run db:generate -- --name describe_the_change
+npm run db:migrate
+```
+
+`npm run db:down` stops the database and keeps its data.
 
 ## Checks
 
@@ -48,3 +64,5 @@ npm run typecheck
 npm test
 npm run build
 ```
+
+`npm test` needs the database running. It recreates a separate `plms_test` database and never touches `plms`.
