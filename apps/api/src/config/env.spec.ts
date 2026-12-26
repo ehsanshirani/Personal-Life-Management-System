@@ -5,6 +5,7 @@ const DATABASE_URL = 'postgresql://user:password@localhost:5432/db';
 describe('envSchema', () => {
   it('applies defaults', () => {
     expect(envSchema.parse({ DATABASE_URL })).toEqual({
+      HOST: '127.0.0.1',
       PORT: 4000,
       CORS_ORIGINS: ['http://localhost:3100'],
       DATABASE_URL,

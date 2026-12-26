@@ -9,6 +9,9 @@ async function bootstrap() {
 
   app.enableCors({ origin: config.get('CORS_ORIGINS', { infer: true }) });
   app.enableShutdownHooks();
-  await app.listen(config.get('PORT', { infer: true }));
+  await app.listen(
+    config.get('PORT', { infer: true }),
+    config.get('HOST', { infer: true }),
+  );
 }
 await bootstrap();

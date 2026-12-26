@@ -5,6 +5,7 @@ One place to manage your time, money, and life.
 - [Product specification](docs/product-specification.md)
 - [ADR 0001: One NestJS backend for web and mobile](docs/decisions/0001-shared-nestjs-backend.md)
 - [ADR 0002: PostgreSQL with Drizzle ORM](docs/decisions/0002-postgresql-and-drizzle.md)
+- [ADR 0003: Money and transactions](docs/decisions/0003-money-and-transactions.md)
 
 ## Structure
 
@@ -37,13 +38,25 @@ npm run dev:mobile
 
 | App    | Variable              | Default                                                      |
 | ------ | --------------------- | ------------------------------------------------------------ |
+| api    | `HOST`                | `127.0.0.1`, because the API has no authentication yet       |
 | api    | `PORT`                | `4000`                                                       |
 | api    | `CORS_ORIGINS`        | `http://localhost:3100` (comma-separated)                    |
 | api    | `DATABASE_URL`        | required, see `apps/api/.env.example`                        |
 | web    | `API_URL`             | `http://localhost:4000`                                      |
 | mobile | `EXPO_PUBLIC_API_URL` | `http://localhost:4000` (`http://10.0.2.2:4000` on Android)  |
 
-For web and mobile, copy the app's `.env.example` to `.env.local`. On a physical device, set `EXPO_PUBLIC_API_URL` to your computer's LAN address. The API reads `apps/api/.env`; variables already set in the environment win.
+For web and mobile, copy the app's `.env.example` to `.env.local`. On a physical device, set `EXPO_PUBLIC_API_URL` to your computer's LAN address and `HOST=0.0.0.0` for the API. Anyone on that network can then read and change your data, so use it only on a network you trust. The API reads `apps/api/.env`; variables already set in the environment win.
+
+## Finance API
+
+| Endpoint                           | Purpose                                            |
+| ---------------------------------- | -------------------------------------------------- |
+| `/finance/accounts`                | Accounts with their current balance                |
+| `/finance/categories`              | Income and expense categories                      |
+| `/finance/transactions`            | Income, expenses, and transfers, with filters      |
+| `/finance/summary?from=...&to=...` | Income, expense, and net per currency and category |
+
+Amounts are integers: rials for `IRR`, cents for `USD` and `EUR`. Clients show `IRR` in tomans (1 toman = 10 rials). See [ADR 0003](docs/decisions/0003-money-and-transactions.md).
 
 ## Database
 
