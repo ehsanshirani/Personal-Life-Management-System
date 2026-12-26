@@ -1,0 +1,19 @@
+import type { Metadata } from "next";
+import messages from "@/messages/fa.json";
+import { AccountList } from "@/modules/finance/components/account-list";
+import { getAccounts } from "@/modules/finance/queries";
+import { PageFrame } from "@/shared/components/page-frame";
+
+export const metadata: Metadata = { title: messages.accounts.title };
+
+export default function AccountsPage() {
+  return (
+    <PageFrame title={messages.accounts.title}>
+      <Accounts />
+    </PageFrame>
+  );
+}
+
+async function Accounts() {
+  return <AccountList accounts={await getAccounts()} />;
+}

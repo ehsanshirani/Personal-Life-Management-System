@@ -6,6 +6,7 @@ One place to manage your time, money, and life.
 - [ADR 0001: One NestJS backend for web and mobile](docs/decisions/0001-shared-nestjs-backend.md)
 - [ADR 0002: PostgreSQL with Drizzle ORM](docs/decisions/0002-postgresql-and-drizzle.md)
 - [ADR 0003: Money and transactions](docs/decisions/0003-money-and-transactions.md)
+- [ADR 0004: Persian web interface](docs/decisions/0004-persian-web-interface.md)
 
 ## Structure
 
@@ -57,6 +58,17 @@ For web and mobile, copy the app's `.env.example` to `.env.local`. On a physical
 | `/finance/summary?from=...&to=...` | Income, expense, and net per currency and category |
 
 Amounts are integers: rials for `IRR`, cents for `USD` and `EUR`. Clients show `IRR` in tomans (1 toman = 10 rials). See [ADR 0003](docs/decisions/0003-money-and-transactions.md).
+
+## Web pages
+
+| Page                    | Purpose                                                |
+| ----------------------- | ------------------------------------------------------ |
+| `/finance`              | Monthly summary, account balances, latest transactions |
+| `/finance/transactions` | Add, edit, delete, and filter transactions             |
+| `/finance/accounts`     | Manage accounts                                        |
+| `/finance/categories`   | Manage categories                                      |
+
+Interface text is in `apps/web/src/messages/fa.json`, the only file that may contain Persian.
 
 ## Database
 

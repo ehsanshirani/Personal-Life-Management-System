@@ -1,9 +1,14 @@
 import type { NextConfig } from "next";
 
+const API_URL = process.env.API_URL ?? "http://localhost:4000";
+
 const nextConfig: NextConfig = {
-  /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
+  // The browser reaches the shared API through the web origin.
+  rewrites: async () => [
+    { source: "/api/:path*", destination: `${API_URL}/:path*` },
+  ],
   turbopack: {
     rules: {
       "*.css": {
