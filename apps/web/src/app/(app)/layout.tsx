@@ -4,6 +4,7 @@ import { ReminderBadge } from "@/modules/reminders/components/reminder-badge";
 import { NavLinks } from "@/shared/components/nav-links";
 
 const LINKS = [
+  { href: "/", label: messages.nav.dashboard },
   { href: "/finance", label: messages.nav.finance },
   { href: "/tasks", label: messages.nav.tasks },
   { href: "/calendar", label: messages.nav.calendar },

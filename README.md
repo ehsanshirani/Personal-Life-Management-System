@@ -86,15 +86,16 @@ Events and tasks have a `reminders` list: minutes before the start, up to 10 val
 
 ## Web pages
 
-| Page                    | Purpose                                                |
-| ----------------------- | ------------------------------------------------------ |
-| `/finance`              | Monthly summary, account balances, latest transactions |
-| `/finance/transactions` | Add, edit, delete, and filter transactions             |
-| `/finance/accounts`     | Manage accounts                                        |
-| `/finance/categories`   | Manage categories                                      |
-| `/tasks`                | Add, edit, complete, and delete tasks                  |
-| `/calendar`             | Jalali or Gregorian month with events and due tasks    |
-| `/reminders`            | Due reminders and those of the next 30 days            |
+| Page                    | Purpose                                                                   |
+| ----------------------- | ------------------------------------------------------------------------- |
+| `/`                     | Dashboard: due reminders, tasks, the next 7 days, balances, and quick add |
+| `/finance`              | Monthly summary, account balances, latest transactions                    |
+| `/finance/transactions` | Add, edit, delete, and filter transactions                                |
+| `/finance/accounts`     | Manage accounts                                                           |
+| `/finance/categories`   | Manage categories                                                         |
+| `/tasks`                | Add, edit, complete, and delete tasks                                     |
+| `/calendar`             | Jalali or Gregorian month with events and due tasks                       |
+| `/reminders`            | Due reminders and those of the next 30 days                               |
 
 Interface text is in `apps/web/src/messages/fa.json`, the only file that may contain Persian.
 

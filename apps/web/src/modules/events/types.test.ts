@@ -5,6 +5,7 @@ import {
   formatRecurrence,
   formatTime,
   isOnDay,
+  visibleDay,
   type Occurrence,
 } from "./types";
 
@@ -25,6 +26,14 @@ describe("isOnDay", () => {
       isOnDay(trip, `2026-12-${day}`),
     );
     expect(days).toEqual([false, true, true, true, false]);
+  });
+});
+
+describe("visibleDay", () => {
+  it("is the first day of the range for an event that has already started", () => {
+    const trip = occurrence({ endOn: "2026-12-30" });
+    expect(visibleDay(trip, "2026-12-29")).toBe("2026-12-29");
+    expect(visibleDay(trip, "2026-12-27")).toBe("2026-12-28");
   });
 });
 

@@ -78,3 +78,8 @@ export function formatRecurrence(recurrence: Recurrence): string {
 export function isCalendarDependent(frequency: Frequency): boolean {
   return frequency === "monthly" || frequency === "yearly";
 }
+
+/** The first day in the range on which the event is visible. */
+export function visibleDay(occurrence: Occurrence, from: IsoDate): IsoDate {
+  return occurrence.startOn < from ? from : occurrence.startOn;
+}

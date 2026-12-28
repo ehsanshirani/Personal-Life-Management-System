@@ -10,7 +10,9 @@ import {
   today,
 } from "@/modules/calendar/jalali";
 import { MonthNav } from "@/modules/calendar/month-nav";
+import { AccountBalances } from "@/modules/finance/components/account-balances";
 import { Money } from "@/modules/finance/components/money";
+import { MonthTotals } from "@/modules/finance/components/month-totals";
 import { TransactionList } from "@/modules/finance/components/transaction-list";
 import {
   getAccounts,
@@ -84,20 +86,7 @@ async function Overview({
           <h2 id="balances" className="mb-3 text-lg font-bold">
             {t.balances}
           </h2>
-          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {openAccounts.map((account) => (
-              <li key={account.id} className={`${card} p-4`}>
-                <p className="mb-1 text-sm text-subtle wrap-anywhere">
-                  {account.name}
-                </p>
-                <Money
-                  amount={account.balance}
-                  currency={account.currency}
-                  className="text-lg font-bold"
-                />
-              </li>
-            ))}
-          </ul>
+          <AccountBalances accounts={openAccounts} />
         </section>
       )}
 
@@ -128,20 +117,7 @@ function CurrencyCard({ summary }: { summary: CurrencySummary }) {
   const { currency, categories } = summary;
   return (
     <div className={card}>
-      <dl className="grid gap-4 p-4 sm:grid-cols-3">
-        {(["income", "expense", "net"] as const).map((key) => (
-          <div key={key}>
-            <dt className="mb-1 text-sm text-subtle">{t[key]}</dt>
-            <dd>
-              <Money
-                amount={summary[key]}
-                currency={currency}
-                className={`text-xl font-bold ${key === "income" ? "text-income" : key === "expense" ? "text-expense" : ""}`}
-              />
-            </dd>
-          </div>
-        ))}
-      </dl>
+      <MonthTotals summary={summary} />
       <div className="border-t border-border p-4">
         <h3 className="mb-2 text-sm font-medium text-subtle">{t.byCategory}</h3>
         <ul className="grid gap-x-10 gap-y-2 md:grid-cols-2">

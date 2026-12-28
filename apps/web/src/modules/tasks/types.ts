@@ -52,3 +52,12 @@ export function tasksHref(view: TaskView, page = 1): string {
   if (page > 1) params.set("page", String(page));
   return `/tasks?${params}`;
 }
+
+/** The change that completes or reopens a task. */
+export function toggleTask(task: Task, done: boolean) {
+  return {
+    method: "PATCH" as const,
+    path: `/tasks/${task.id}`,
+    body: { status: done ? "done" : "todo" },
+  };
+}
