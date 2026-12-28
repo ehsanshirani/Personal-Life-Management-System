@@ -167,3 +167,50 @@ export function SelectField<T extends string>({
     </FieldFrame>
   );
 }
+
+interface TimeFieldProps extends FieldProps {
+  /** HH:mm, or empty while the time is incomplete. */
+  value: string;
+  onChange: (value: string) => void;
+}
+
+export function TimeField({ value, onChange, ...field }: TimeFieldProps) {
+  const { id, noteId, aria } = useField(field);
+  return (
+    <FieldFrame id={id} noteId={noteId} {...field}>
+      <input
+        id={id}
+        {...aria}
+        type="time"
+        dir="ltr"
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        className={control}
+      />
+    </FieldFrame>
+  );
+}
+
+interface CheckboxFieldProps {
+  label: string;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+}
+
+export function CheckboxField({
+  label,
+  checked,
+  onChange,
+}: CheckboxFieldProps) {
+  return (
+    <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm font-medium">
+      <input
+        type="checkbox"
+        checked={checked}
+        onChange={(event) => onChange(event.target.checked)}
+        className="size-5 cursor-pointer accent-primary"
+      />
+      {label}
+    </label>
+  );
+}

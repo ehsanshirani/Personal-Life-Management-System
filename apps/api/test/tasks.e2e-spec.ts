@@ -132,6 +132,17 @@ describe('Tasks (e2e)', () => {
     await post({ ...body, title: 'other' }).expect(409);
   });
 
+  it('filters by due date', async () => {
+    const day = '1991-05-05';
+    const task = await create({ dueOn: day });
+    await create({ dueOn: '1991-05-06' });
+    await create({ startOn: day });
+    const { body } = await request(app.getHttpServer())
+      .get(`/tasks?today=${TODAY}&dueFrom=${day}&dueTo=${day}`)
+      .expect(200);
+    expect(body).toEqual({ items: [task], total: 1 });
+  });
+
   it('deletes a task', async () => {
     const { id } = await create();
     const url = `/tasks/${id}`;

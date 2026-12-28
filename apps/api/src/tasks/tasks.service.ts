@@ -42,7 +42,12 @@ export class TasksService {
   constructor(@InjectDrizzle() private readonly db: NodePgDatabase) {}
 
   async findAll(ownerId: string, query: ListTasks) {
-    const where = and(eq(tasks.ownerId, ownerId), this.inView(query));
+    const where = and(
+      eq(tasks.ownerId, ownerId),
+      this.inView(query),
+      query.dueFrom ? gte(tasks.dueOn, query.dueFrom) : undefined,
+      query.dueTo ? lte(tasks.dueOn, query.dueTo) : undefined,
+    );
     const [items, total] = await Promise.all([
       this.db
         .select(publicColumns)

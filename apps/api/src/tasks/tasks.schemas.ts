@@ -45,6 +45,8 @@ export const listTasksSchema = z.strictObject({
   view: z.enum(TASK_VIEWS).default('open'),
   /** The date where the user is. The server cannot know it. */
   today: z.iso.date(),
+  dueFrom: z.iso.date().optional(),
+  dueTo: z.iso.date().optional(),
   limit: z.coerce.number().int().min(1).max(200).default(50),
   offset: z.coerce.number().int().min(0).default(0),
 });

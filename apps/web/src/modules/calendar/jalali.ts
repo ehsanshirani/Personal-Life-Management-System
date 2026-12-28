@@ -18,7 +18,7 @@ export interface JalaliDate {
 
 export type JalaliMonth = Omit<JalaliDate, "day">;
 
-const TIME_ZONE = "Asia/Tehran";
+export const TIME_ZONE = "Asia/Tehran";
 
 const pad = (value: number, length = 2) => String(value).padStart(length, "0");
 

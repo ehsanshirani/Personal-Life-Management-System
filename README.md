@@ -7,6 +7,7 @@ One place to manage your time, money, and life.
 - [ADR 0002: PostgreSQL with Drizzle ORM](docs/decisions/0002-postgresql-and-drizzle.md)
 - [ADR 0003: Money and transactions](docs/decisions/0003-money-and-transactions.md)
 - [ADR 0004: Persian web interface](docs/decisions/0004-persian-web-interface.md)
+- [ADR 0005: Calendar and events](docs/decisions/0005-calendar-and-events.md)
 
 ## Structure
 
@@ -70,7 +71,11 @@ Amounts are integers: rials for `IRR`, cents for `USD` and `EUR`. Clients show `
 | `today`    | Due today, or already started and not overdue                     |
 | `upcoming` | Starting after today, or without a start date and due after today |
 
-`done` and `canceled` list the closed tasks. The first four sort by date, then priority. Dates are Gregorian and have no time zone.
+`done` and `canceled` list the closed tasks. The first four sort by date, then priority. Dates are Gregorian and have no time zone. `dueFrom` and `dueTo` limit any view to a range of due dates.
+
+## Events API
+
+`/events` creates, replaces (`PUT`), and deletes events. The list needs `from`, `to` (at most one year), and `timeZone`, the zone where the user is. It returns the `occurrences` in that range, in that zone, and the `events` they belong to. See [ADR 0005](docs/decisions/0005-calendar-and-events.md).
 
 ## Web pages
 
@@ -81,6 +86,7 @@ Amounts are integers: rials for `IRR`, cents for `USD` and `EUR`. Clients show `
 | `/finance/accounts`     | Manage accounts                                        |
 | `/finance/categories`   | Manage categories                                      |
 | `/tasks`                | Add, edit, complete, and delete tasks                  |
+| `/calendar`             | Jalali or Gregorian month with events and due tasks    |
 
 Interface text is in `apps/web/src/messages/fa.json`, the only file that may contain Persian.
 

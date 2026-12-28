@@ -29,6 +29,13 @@
       "when": 1798464757716,
       "tag": "0003_add_tasks",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798466861251,
+      "tag": "0004_add_events",
+      "breakpoints": true
     }
   ]
 }

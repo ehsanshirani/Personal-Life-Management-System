@@ -6,9 +6,11 @@ import {
   date,
   foreignKey,
   index,
+  integer,
   pgEnum,
   pgTable,
   text,
+  time,
   timestamp,
   unique,
   uuid,
@@ -162,5 +164,63 @@ export const tasks = pgTable(
       sql`(${table.status} = 'done') = (${table.completedAt} is not null)`,
     ),
     index().on(table.ownerId, table.status, table.dueOn),
+  ],
+);
+
+export const recurrenceFrequency = pgEnum('recurrence_frequency', [
+  'daily',
+  'weekly',
+  'monthly',
+  'yearly',
+]);
+export const calendarSystem = pgEnum('calendar_system', [
+  'jalali',
+  'gregorian',
+]);
+
+/**
+ * Dates and times are what the clock shows in the event's time zone, so a
+ * change of the zone's rules never moves an event. All-day events have no
+ * time and no zone. A recurring event is one row: the rule, not its results.
+ */
+export const events = pgTable(
+  'events',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    ownerId,
+    title: text().notNull(),
+    description: text().notNull().default(''),
+    startOn: date('start_on', { mode: 'string' }).notNull(),
+    endOn: date('end_on', { mode: 'string' }).notNull(),
+    startTime: time('start_time'),
+    endTime: time('end_time'),
+    timeZone: text('time_zone'),
+    frequency: recurrenceFrequency(),
+    interval: integer(),
+    /** Decides what "the same day next month" means. */
+    calendar: calendarSystem(),
+    /** The last date on which an occurrence may start. */
+    until: date({ mode: 'string' }),
+    createdAt,
+    updatedAt,
+  },
+  (table) => [
+    check(
+      'events_time_is_complete',
+      sql`num_nulls(${table.startTime}, ${table.endTime}, ${table.timeZone}) in (0, 3)`,
+    ),
+    check(
+      'events_end_not_before_start',
+      sql`${table.endOn} > ${table.startOn} or (${table.endOn} = ${table.startOn} and (${table.startTime} is null or ${table.endTime} >= ${table.startTime}))`,
+    ),
+    check(
+      'events_recurrence_is_complete',
+      sql`num_nulls(${table.frequency}, ${table.interval}, ${table.calendar}) in (0, 3) and (${table.until} is null or ${table.frequency} is not null)`,
+    ),
+    check(
+      'events_recurrence_is_valid',
+      sql`${table.interval} > 0 and ${table.until} >= ${table.startOn}`,
+    ),
+    index().on(table.ownerId, table.startOn),
   ],
 );
