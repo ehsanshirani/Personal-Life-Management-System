@@ -19,6 +19,8 @@ export function Dialog({ title, onClose, children }: DialogProps) {
   useEffect(() => {
     const dialog = ref.current;
     dialog?.showModal();
+    // React applies autoFocus while the dialog is still closed, which does nothing.
+    dialog?.querySelector<HTMLElement>("[data-focus-first]")?.focus();
     return () => dialog?.close();
   }, []);
 
@@ -74,7 +76,7 @@ export function DeleteDialog({
         </button>
         <button
           type="button"
-          autoFocus
+          data-focus-first
           className={secondaryButton}
           onClick={onClose}
         >

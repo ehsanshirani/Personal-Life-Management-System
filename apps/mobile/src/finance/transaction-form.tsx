@@ -18,7 +18,7 @@ import { useState } from "react";
 import { useMutation } from "@/api/use-mutation";
 import { DateField } from "@/ui/date-field";
 import { ChoiceField, PickerField, TextField } from "@/ui/fields";
-import { closeForm, FormScreen } from "@/ui/form-screen";
+import { FormScreen, useCloseForm } from "@/ui/form-screen";
 import { AmountField } from "./amount-field";
 
 const t = messages.transactions;
@@ -41,6 +41,7 @@ export function TransactionForm({
   }));
   const [errors, setErrors] = useState<MoneyErrors>({});
   const { mutate, pending, error } = useMutation();
+  const closeForm = useCloseForm();
   const change = (part: Partial<TransactionInput>) =>
     setInput((current) => ({ ...current, ...part }));
 

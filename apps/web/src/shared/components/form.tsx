@@ -103,6 +103,9 @@ interface TextFieldProps extends FieldProps {
   autoComplete?: string;
   numeric?: boolean;
   multiline?: boolean;
+  rows?: number;
+  /** The direction follows the text, for text that can be English. */
+  autoDir?: boolean;
   maxLength?: number;
 }
 
@@ -113,10 +116,14 @@ export function TextField({
   autoComplete = "off",
   numeric,
   multiline,
+  rows = 3,
+  autoDir,
   maxLength,
   ...field
 }: TextFieldProps) {
   const { id, noteId, aria } = useField(field);
+  // An empty field with "auto" would be left-to-right.
+  const dir = autoDir && value ? "auto" : undefined;
   const props = {
     id,
     ...aria,
@@ -128,13 +135,18 @@ export function TextField({
   return (
     <FieldFrame id={id} noteId={noteId} {...field}>
       {multiline ? (
-        <textarea {...props} rows={3} className={`${control} py-2`} />
+        <textarea
+          {...props}
+          rows={rows}
+          dir={dir}
+          className={`${control} py-2`}
+        />
       ) : (
         <input
           {...props}
           type={type}
           inputMode={numeric ? "decimal" : undefined}
-          dir={numeric || type !== "text" ? "ltr" : undefined}
+          dir={numeric || type !== "text" ? "ltr" : dir}
           autoComplete={autoComplete}
           className={control}
         />

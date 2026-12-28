@@ -1,0 +1,54 @@
+import { toPersianDigits } from "@plms/shared/digits";
+import messages from "@plms/shared/messages";
+import { View } from "react-native";
+import { Field, Picker, type Option } from "./fields";
+import { Text } from "./text";
+
+const { hour: HOUR, minute: MINUTE } = messages.reminders.units;
+const MINUTE_STEP = 5;
+
+const options = (count: number, step: number): Option<string>[] =>
+  Array.from({ length: count / step }, (_, index) => {
+    const value = String(index * step).padStart(2, "0");
+    return { value, label: toPersianDigits(value) };
+  });
+const hours = options(24, 1);
+const minutes = options(60, MINUTE_STEP);
+
+interface TimeFieldProps {
+  label: string;
+  /** HH:MM */
+  value: string;
+  onChange: (value: string) => void;
+  error?: string;
+}
+
+export function TimeField({ label, value, onChange, error }: TimeFieldProps) {
+  const [hour, minute] = value.split(":");
+  return (
+    <Field label={label} error={error}>
+      {/* Reversed, because a clock has its hour on the left. */}
+      <View
+        style={{ flexDirection: "row-reverse", alignItems: "center", gap: 8 }}
+      >
+        <View style={{ flex: 1 }}>
+          <Picker
+            label={`${label} (${HOUR})`}
+            value={hour}
+            options={hours}
+            onChange={(hour) => onChange(`${hour}:${minute}`)}
+          />
+        </View>
+        <Text>:</Text>
+        <View style={{ flex: 1 }}>
+          <Picker
+            label={`${label} (${MINUTE})`}
+            value={minute}
+            options={minutes}
+            onChange={(minute) => onChange(`${hour}:${minute}`)}
+          />
+        </View>
+      </View>
+    </Field>
+  );
+}

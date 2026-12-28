@@ -22,6 +22,12 @@ export interface PlannedTransaction extends Omit<
   reminders: number[];
 }
 
+/** A due date of a planned transaction that is not settled. */
+export interface PlannedDue {
+  plannedId: string;
+  dueOn: IsoDate;
+}
+
 /** One whose next due date is known. */
 export type OpenPlanned = PlannedTransaction & { nextOn: IsoDate };
 

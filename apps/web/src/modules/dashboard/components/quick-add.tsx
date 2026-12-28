@@ -6,6 +6,7 @@ import type { IsoDate } from "@plms/shared/calendar/jalali";
 import { EventForm } from "@/modules/events/components/event-form";
 import { TransactionForm } from "@/modules/finance/components/transaction-form";
 import type { Account, Category } from "@plms/shared/finance/types";
+import { NoteForm } from "@/modules/notes/components/note-form";
 import { TaskForm } from "@/modules/tasks/components/task-form";
 import { secondaryButton } from "@/shared/components/styles";
 
@@ -16,7 +17,7 @@ interface QuickAddProps {
 }
 
 export function QuickAdd({ accounts, categories, today }: QuickAddProps) {
-  const [open, setOpen] = useState<"transaction" | "task" | "event">();
+  const [open, setOpen] = useState<"transaction" | "task" | "event" | "note">();
   const close = () => setOpen(undefined);
   // A transaction needs an account.
   const canAddTransaction = accounts.some((account) => !account.archived);
@@ -50,6 +51,13 @@ export function QuickAdd({ accounts, categories, today }: QuickAddProps) {
       >
         {messages.events.new}
       </button>
+      <button
+        type="button"
+        className={secondaryButton}
+        onClick={() => setOpen("note")}
+      >
+        {messages.notes.new}
+      </button>
 
       {open === "transaction" && (
         <TransactionForm
@@ -65,6 +73,7 @@ export function QuickAdd({ accounts, categories, today }: QuickAddProps) {
       {open === "event" && (
         <EventForm day={today} system="jalali" onClose={close} />
       )}
+      {open === "note" && <NoteForm onClose={close} />}
     </div>
   );
 }

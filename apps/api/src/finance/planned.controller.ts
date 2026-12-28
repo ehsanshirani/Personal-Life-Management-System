@@ -8,14 +8,17 @@ import {
   ParseUUIDPipe,
   Post,
   Put,
+  Query,
 } from '@nestjs/common';
 import { OwnerId } from '../shared/owner.js';
 import {
   createPlannedSchema,
+  listDueSchema,
   recordPlannedSchema,
   replacePlannedSchema,
   skipPlannedSchema,
   type CreatePlanned,
+  type ListDue,
   type PlannedInput,
   type RecordPlanned,
   type SkipPlanned,
@@ -29,6 +32,15 @@ export class PlannedController {
   @Get()
   findAll(@OwnerId() ownerId: string) {
     return this.planned.findAll(ownerId);
+  }
+
+  /** Every open due date in the range, also those after the next one. */
+  @Get('due')
+  findDue(
+    @OwnerId() ownerId: string,
+    @Query({ schema: listDueSchema }) range: ListDue,
+  ) {
+    return this.planned.findDue(ownerId, range);
   }
 
   @Get(':id')

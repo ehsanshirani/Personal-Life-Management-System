@@ -4,7 +4,6 @@ import { toLatinDigits } from "../digits";
 import {
   formatRecurrence,
   formatTime,
-  isOnDay,
   visibleDay,
   type Occurrence,
   formatDay,
@@ -18,16 +17,6 @@ const occurrence = (overrides: Partial<Occurrence> = {}): Occurrence => ({
   startTime: null,
   endTime: null,
   ...overrides,
-});
-
-describe("isOnDay", () => {
-  it("includes the first and the last day", () => {
-    const trip = occurrence({ endOn: "2026-12-30" });
-    const days = ["27", "28", "29", "30", "31"].map((day) =>
-      isOnDay(trip, `2026-12-${day}`),
-    );
-    expect(days).toEqual([false, true, true, true, false]);
-  });
 });
 
 describe("visibleDay", () => {

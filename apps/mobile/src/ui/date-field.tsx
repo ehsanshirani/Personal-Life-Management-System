@@ -26,11 +26,18 @@ interface DateFieldProps {
   label: string;
   value: IsoDate;
   onChange: (value: IsoDate) => void;
+  error?: string;
   hint?: ReactNode;
 }
 
 /** A Jalali date. The value is Gregorian, as the API stores it. */
-export function DateField({ label, value, onChange, hint }: DateFieldProps) {
+export function DateField({
+  label,
+  value,
+  onChange,
+  error,
+  hint,
+}: DateFieldProps) {
   const date = fromIsoDate(value);
 
   function change(part: Partial<JalaliDate>) {
@@ -41,11 +48,11 @@ export function DateField({ label, value, onChange, hint }: DateFieldProps) {
   }
 
   return (
-    <Field label={label} hint={hint}>
+    <Field label={label} error={error} hint={hint}>
       <View style={{ flexDirection: "row", gap: 8 }}>
         <View style={{ flex: 1 }}>
           <Picker
-            label={t.day}
+            label={`${label} (${t.day})`}
             value={date.day}
             options={numbers(1, daysInMonth(date))}
             onChange={(day) => change({ day })}
@@ -53,7 +60,7 @@ export function DateField({ label, value, onChange, hint }: DateFieldProps) {
         </View>
         <View style={{ flex: 1.6 }}>
           <Picker
-            label={t.month}
+            label={`${label} (${t.month})`}
             value={date.month}
             options={months}
             onChange={(month) => change({ month })}
@@ -61,7 +68,7 @@ export function DateField({ label, value, onChange, hint }: DateFieldProps) {
         </View>
         <View style={{ flex: 1.2 }}>
           <Picker
-            label={t.year}
+            label={`${label} (${t.year})`}
             value={date.year}
             options={numbers(
               date.year - YEARS_AROUND,
@@ -81,6 +88,7 @@ interface OptionalDateFieldProps {
   /** The date to start from when the user adds one. */
   initial: IsoDate;
   onChange: (value: IsoDate | null) => void;
+  error?: string;
 }
 
 export function OptionalDateField({
@@ -88,6 +96,7 @@ export function OptionalDateField({
   value,
   initial,
   onChange,
+  error,
 }: OptionalDateFieldProps) {
   if (value === null) {
     return (
@@ -105,6 +114,7 @@ export function OptionalDateField({
       label={label}
       value={value}
       onChange={onChange}
+      error={error}
       hint={
         <Button
           variant="quiet"

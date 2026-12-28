@@ -13,7 +13,7 @@ import { router } from "expo-router";
 import type { PropsWithChildren } from "react";
 import { View } from "react-native";
 import type { Change } from "@/api/client";
-import { Money } from "@/finance/money";
+import { AMOUNT_COLOR, Money } from "@/finance/money";
 import { TaskRow } from "@/tasks/task-row";
 import { Button } from "@/ui/button";
 import { Card, EmptyCard } from "@/ui/card";
@@ -22,11 +22,6 @@ import type { DashboardData } from "./load-dashboard";
 
 const t = messages.dashboard;
 const EVENT_LIMIT = 10;
-const AMOUNT_COLOR = {
-  income: "income",
-  expense: "expense",
-  transfer: "foreground",
-} as const;
 const TOTALS = [
   { key: "income", color: "income" },
   { key: "expense", color: "expense" },
@@ -182,7 +177,7 @@ export function EventAgenda({ data }: SectionProps) {
         <Card>
           {occurrences.slice(0, EVENT_LIMIT).map((occurrence) => (
             <View
-              key={`${occurrence.eventId} ${occurrence.startOn}`}
+              key={`${occurrence.eventId} ${occurrence.startOn} ${occurrence.startTime}`}
               style={{ paddingHorizontal: 16, paddingVertical: 12 }}
             >
               <Text weight="medium">{titles.get(occurrence.eventId)}</Text>

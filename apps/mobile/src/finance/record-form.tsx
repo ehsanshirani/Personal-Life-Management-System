@@ -17,7 +17,7 @@ import { useState } from "react";
 import { View } from "react-native";
 import { useMutation } from "@/api/use-mutation";
 import { DateField } from "@/ui/date-field";
-import { closeForm, FormScreen } from "@/ui/form-screen";
+import { FormScreen, useCloseForm } from "@/ui/form-screen";
 import { Text } from "@/ui/text";
 import { AmountField } from "./amount-field";
 
@@ -40,6 +40,7 @@ export function RecordForm({ planned, accounts }: RecordFormProps) {
     {},
   );
   const { mutate, pending, error } = useMutation();
+  const closeForm = useCloseForm();
   const change = (part: Partial<RecordInput>) =>
     setInput((current) => ({ ...current, ...part }));
 

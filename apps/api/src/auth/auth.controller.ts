@@ -1,8 +1,23 @@
-import { Body, Controller, HttpCode, Ip, Post, Req, Res } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  HttpCode,
+  Ip,
+  Post,
+  Put,
+  Req,
+  Res,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { CookieOptions, Request, Response } from 'express';
 import type { Env } from '../config/env.js';
-import { signInSchema, type SignIn } from './auth.schemas.js';
+import { OwnerId } from '../shared/owner.js';
+import {
+  changePasswordSchema,
+  signInSchema,
+  type ChangePassword,
+  type SignIn,
+} from './auth.schemas.js';
 import { AuthService, type Session } from './auth.service.js';
 import { Public } from './public.js';
 import { readToken, SESSION_COOKIE } from './request-token.js';
@@ -58,5 +73,17 @@ export class AuthController {
     const session = readToken(request);
     if (session) await this.auth.signOut(session.token);
     response.clearCookie(SESSION_COOKIE, this.cookie);
+  }
+
+  @Put('password')
+  @HttpCode(204)
+  async changePassword(
+    @OwnerId() userId: string,
+    @Body({ schema: changePasswordSchema }) input: ChangePassword,
+    @Ip() address: string,
+    @Req() request: Request,
+  ): Promise<void> {
+    const { token } = readToken(request)!;
+    await this.auth.changePassword(userId, token, input, address);
   }
 }

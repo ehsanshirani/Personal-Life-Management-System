@@ -1,7 +1,12 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
+import {
+  AGENDA_KINDS,
+  agendaTitle,
+  type AgendaDay,
+  type AgendaItem,
+} from "@plms/shared/agenda/agenda";
 import messages from "@plms/shared/messages";
 import {
   formatDate,
@@ -11,16 +16,15 @@ import {
   type CalendarSystem,
 } from "@plms/shared/calendar/calendar-system";
 import type { IsoDate } from "@plms/shared/calendar/jalali";
-import { tasksHref } from "@/modules/tasks/href";
-import type { Task } from "@plms/shared/tasks/types";
+import type { Account } from "@plms/shared/finance/types";
+import { AgendaRow } from "@/modules/agenda/components/agenda-row";
+import { KindMark } from "@/modules/agenda/components/kind-mark";
 import { DeleteDialog } from "@/shared/components/dialog";
 import { card, primaryButton, quietButton } from "@/shared/components/styles";
 import { toPersianDigits } from "@plms/shared/digits";
 import {
   formatRecurrence,
   formatTime,
-  isOnDay,
-  type EventRange,
   type Occurrence,
   type PersonalEvent,
 } from "@plms/shared/events/types";
@@ -32,11 +36,14 @@ const VISIBLE_ITEMS = 3;
 type OpenDialog =
   { kind: "create" } | { kind: "edit" | "delete"; event: PersonalEvent } | null;
 
-interface CalendarViewProps extends EventRange {
+interface CalendarViewProps {
   days: IsoDate[];
   month: CalendarMonth;
   system: CalendarSystem;
-  tasks: Task[];
+  agenda: AgendaDay[];
+  /** Some kinds are switched off. */
+  isFiltered: boolean;
+  accounts: Account[];
   today: IsoDate;
   /** The day to open with. By default today, or the first of the month. */
   initialDay?: IsoDate;
@@ -46,9 +53,9 @@ export function CalendarView({
   days,
   month,
   system,
-  events,
-  occurrences,
-  tasks,
+  agenda,
+  isFiltered,
+  accounts,
   today,
   initialDay,
 }: CalendarViewProps) {
@@ -64,15 +71,12 @@ export function CalendarView({
   const [dialog, setDialog] = useState<OpenDialog>(null);
   const close = () => setDialog(null);
 
-  const eventsById = new Map(events.map((event) => [event.id, event]));
-  const itemsOf = (day: IsoDate) => ({
-    dayOccurrences: occurrences.filter((item) => isOnDay(item, day)),
-    dayTasks: tasks.filter((task) => task.dueOn === day),
-  });
+  const itemsByDay = new Map(agenda.map(({ date, items }) => [date, items]));
+  const itemsOf = (day: IsoDate) => itemsByDay.get(day) ?? [];
   const weeks = Array.from({ length: days.length / 7 }, (_, index) =>
     days.slice(index * 7, index * 7 + 7),
   );
-  const { dayOccurrences, dayTasks } = itemsOf(selected);
+  const selectedItems = itemsOf(selected);
   const other = system === "jalali" ? "gregorian" : "jalali";
 
   return (
@@ -97,27 +101,19 @@ export function CalendarView({
         <tbody>
           {weeks.map((week) => (
             <tr key={week[0]}>
-              {week.map((day) => {
-                const items = itemsOf(day);
-                return (
-                  <td key={day} className="h-px p-0 align-top">
-                    <DayButton
-                      day={day}
-                      system={system}
-                      labels={[
-                        ...items.dayOccurrences.map(
-                          ({ eventId }) => eventsById.get(eventId)!.title,
-                        ),
-                        ...items.dayTasks.map((task) => task.title),
-                      ]}
-                      inMonth={isInMonth(day)}
-                      isToday={day === today}
-                      isSelected={day === selected}
-                      onSelect={() => setSelected(day)}
-                    />
-                  </td>
-                );
-              })}
+              {week.map((day) => (
+                <td key={day} className="h-px p-0 align-top">
+                  <DayButton
+                    day={day}
+                    system={system}
+                    items={itemsOf(day)}
+                    inMonth={isInMonth(day)}
+                    isToday={day === today}
+                    isSelected={day === selected}
+                    onSelect={() => setSelected(day)}
+                  />
+                </td>
+              ))}
             </tr>
           ))}
         </tbody>
@@ -141,33 +137,32 @@ export function CalendarView({
           </button>
         </div>
 
-        {dayOccurrences.length + dayTasks.length === 0 ? (
-          <p className={`${card} p-8 text-center text-subtle`}>{t.emptyDay}</p>
+        {selectedItems.length === 0 ? (
+          <p className={`${card} p-8 text-center text-subtle`}>
+            {isFiltered ? messages.agenda.emptyFiltered : t.emptyDay}
+          </p>
         ) : (
           <ul className={`${card} divide-y divide-border`}>
-            {dayOccurrences.map((occurrence) => {
-              const event = eventsById.get(occurrence.eventId)!;
-              return (
+            {selectedItems.map((item) =>
+              item.kind === "event" ? (
                 <EventRow
-                  key={`${event.id} ${occurrence.startOn}`}
-                  event={event}
-                  occurrence={occurrence}
-                  onEdit={() => setDialog({ kind: "edit", event })}
-                  onDelete={() => setDialog({ kind: "delete", event })}
+                  key={item.key}
+                  event={item.event}
+                  occurrence={item.occurrence}
+                  onEdit={() => setDialog({ kind: "edit", event: item.event })}
+                  onDelete={() =>
+                    setDialog({ kind: "delete", event: item.event })
+                  }
                 />
-              );
-            })}
-            {dayTasks.map((task) => (
-              <li key={task.id} className="px-4 py-3">
-                <Link
-                  href={tasksHref("open")}
-                  className="font-medium wrap-anywhere hover:underline"
-                >
-                  {task.title}
-                </Link>
-                <p className="text-sm text-subtle">{t.taskDue}</p>
-              </li>
-            ))}
+              ) : (
+                <AgendaRow
+                  key={item.key}
+                  item={item}
+                  accounts={accounts}
+                  today={today}
+                />
+              ),
+            )}
           </ul>
         )}
       </section>
@@ -195,7 +190,7 @@ export function CalendarView({
 interface DayButtonProps {
   day: IsoDate;
   system: CalendarSystem;
-  labels: string[];
+  items: AgendaItem[];
   inMonth: boolean;
   isToday: boolean;
   isSelected: boolean;
@@ -205,15 +200,18 @@ interface DayButtonProps {
 function DayButton({
   day,
   system,
-  labels,
+  items,
   inMonth,
   isToday,
   isSelected,
   onSelect,
 }: DayButtonProps) {
   const other = system === "jalali" ? "gregorian" : "jalali";
-  const count = toPersianDigits(labels.length);
-  const hidden = labels.length - VISIBLE_ITEMS;
+  const hidden = items.length - VISIBLE_ITEMS;
+  const counts = AGENDA_KINDS.map((kind) => ({
+    kind,
+    count: items.filter((item) => item.kind === kind).length,
+  })).filter(({ count }) => count > 0);
 
   return (
     <button
@@ -222,10 +220,11 @@ function DayButton({
       aria-current={isToday ? "date" : undefined}
       aria-label={[
         formatDate(day, system),
-        labels.length > 0 && `${count} ${t.items}`,
-      ]
-        .filter(Boolean)
-        .join(" · ")}
+        ...counts.map(
+          ({ kind, count }) =>
+            `${toPersianDigits(count)} ${messages.agenda.kinds[kind]}`,
+        ),
+      ].join(" · ")}
       onClick={onSelect}
       className={`flex h-full min-h-14 w-full cursor-pointer flex-col gap-1 rounded-lg border border-transparent p-1 text-start transition-colors hover:bg-muted aria-pressed:border-primary aria-pressed:bg-muted sm:min-h-28 sm:p-2 ${inMonth ? "" : "text-subtle"}`}
     >
@@ -239,18 +238,24 @@ function DayButton({
           {toPersianDigits(fromIsoDate(day, other).day)}
         </span>
       </span>
-      {labels.length > 0 && (
+      {items.length > 0 && (
         <>
           <span className="self-center rounded-full bg-primary px-1.5 text-xs text-on-primary sm:hidden">
-            {count}
+            {toPersianDigits(items.length)}
+          </span>
+          <span className="flex justify-center gap-0.5 self-center sm:hidden">
+            {counts.map(({ kind }) => (
+              <KindMark key={kind} kind={kind} />
+            ))}
           </span>
           <span className="flex w-full flex-col gap-0.5 max-sm:hidden">
-            {labels.slice(0, VISIBLE_ITEMS).map((label, index) => (
+            {items.slice(0, VISIBLE_ITEMS).map((item) => (
               <span
-                key={index}
-                className="truncate rounded border-s-2 border-primary bg-background px-1.5 text-xs leading-5"
+                key={item.key}
+                className="flex items-center gap-1 rounded bg-background px-1 text-xs leading-5"
               >
-                {label}
+                <KindMark kind={item.kind} />
+                <span className="truncate">{agendaTitle(item)}</span>
               </span>
             ))}
             {hidden > 0 && (
@@ -276,9 +281,12 @@ function EventRow({ event, occurrence, onEdit, onDelete }: EventRowProps) {
   return (
     <li className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3">
       <div className="min-w-0 flex-1 basis-48">
-        <p className="font-medium wrap-anywhere">{event.title}</p>
+        <p className="flex items-center gap-2 font-medium">
+          <KindMark kind="event" />
+          <span className="min-w-0 wrap-anywhere">{event.title}</span>
+        </p>
         <p className="text-sm text-subtle">
-          {formatTime(occurrence)}
+          {messages.agenda.kinds.event} · {formatTime(occurrence)}
           {event.recurrence && ` · ${formatRecurrence(event.recurrence)}`}
         </p>
         {event.description && (

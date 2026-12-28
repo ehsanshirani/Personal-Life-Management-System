@@ -18,13 +18,13 @@ export function NavLinks({ label, links, matchNested }: NavLinksProps) {
 
   return (
     <nav aria-label={label}>
-      <ul className="flex flex-wrap gap-1">
+      <ul className="flex flex-wrap sm:gap-1">
         {links.map(({ href, label, badge }) => (
           <li key={href}>
             <Link
               href={href}
               aria-current={isCurrent(href) ? "page" : undefined}
-              className="inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-medium text-subtle transition-colors hover:bg-muted hover:text-foreground aria-[current=page]:bg-muted aria-[current=page]:text-primary"
+              className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg px-2 sm:px-3 text-sm font-medium text-subtle transition-colors hover:bg-muted hover:text-foreground aria-[current=page]:bg-muted aria-[current=page]:text-primary"
             >
               {label}
               {badge}

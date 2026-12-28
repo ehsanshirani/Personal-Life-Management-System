@@ -5,6 +5,7 @@ import {
   currency,
   transactionType,
 } from '../db/schema.js';
+import { daysBetween } from '../calendar/dates.js';
 import {
   calendarDate,
   recurrenceSchema,
@@ -80,7 +81,7 @@ export type MoneyInput = z.infer<
 >;
 
 const transactionFields = {
-  occurredOn: z.iso.date(),
+  occurredOn: calendarDate,
   description: z.string().trim().max(1000).default(''),
 };
 
@@ -122,18 +123,28 @@ export const createPlannedSchema = withMoney({
 export type CreatePlanned = z.infer<typeof createPlannedSchema>;
 
 /** Names the due date, so that a repeated request cannot settle the next one. */
-export const skipPlannedSchema = z.strictObject({ dueOn: z.iso.date() });
+export const skipPlannedSchema = z.strictObject({ dueOn: calendarDate });
 export type SkipPlanned = z.infer<typeof skipPlannedSchema>;
 
 /** What was really paid can differ from the plan. */
 export const recordPlannedSchema = z.strictObject({
   ...clientId,
-  dueOn: z.iso.date(),
-  occurredOn: z.iso.date(),
+  dueOn: calendarDate,
+  occurredOn: calendarDate,
   amount,
   toAmount: amount.optional(),
 });
 export type RecordPlanned = z.infer<typeof recordPlannedSchema>;
+
+const MAX_DUE_DAYS = 366;
+
+export const listDueSchema = z
+  .strictObject({ from: calendarDate, to: calendarDate })
+  .refine(
+    ({ from, to }) => from <= to && daysBetween(from, to) < MAX_DUE_DAYS,
+    'from must not be after to, and the range is at most one year',
+  );
+export type ListDue = z.infer<typeof listDueSchema>;
 
 const orderedRange = (range: { from?: string; to?: string }) =>
   !range.from || !range.to || range.from <= range.to;
@@ -141,8 +152,8 @@ const orderedRangeError = { path: ['to'], error: 'must not be before "from"' };
 
 export const listTransactionsSchema = z
   .strictObject({
-    from: z.iso.date().optional(),
-    to: z.iso.date().optional(),
+    from: calendarDate.optional(),
+    to: calendarDate.optional(),
     type: z.enum(transactionType.enumValues).optional(),
     accountId: z.uuid().optional(),
     categoryId: z.uuid().optional(),
@@ -153,6 +164,6 @@ export const listTransactionsSchema = z
 export type ListTransactions = z.infer<typeof listTransactionsSchema>;
 
 export const summaryRangeSchema = z
-  .strictObject({ from: z.iso.date(), to: z.iso.date() })
+  .strictObject({ from: calendarDate, to: calendarDate })
   .refine(orderedRange, orderedRangeError);
 export type SummaryRange = z.infer<typeof summaryRangeSchema>;

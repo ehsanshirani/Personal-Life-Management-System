@@ -46,10 +46,6 @@ export interface EventRange {
 
 const t = messages.events;
 
-export function isOnDay(occurrence: Occurrence, day: IsoDate): boolean {
-  return occurrence.startOn <= day && occurrence.endOn >= day;
-}
-
 export function formatTime(occurrence: Omit<Occurrence, "eventId">): string {
   const { startOn, endOn, startTime, endTime } = occurrence;
   const sameDay = startOn === endOn;

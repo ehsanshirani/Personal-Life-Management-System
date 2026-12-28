@@ -13,6 +13,11 @@ One place to manage your time, money, and life.
 - [ADR 0008: Mobile app and shared package](docs/decisions/0008-mobile-app.md)
 - [ADR 0009: Deployment](docs/decisions/0009-deployment.md)
 - [ADR 0010: Planned transactions](docs/decisions/0010-planned-transactions.md)
+- [ADR 0011: Budgets](docs/decisions/0011-budgets.md)
+- [ADR 0012: Monthly report](docs/decisions/0012-monthly-report.md)
+- [ADR 0013: Notes](docs/decisions/0013-notes.md)
+- [ADR 0014: Agenda](docs/decisions/0014-agenda.md)
+- [ADR 0015: Data export](docs/decisions/0015-data-export.md)
 
 ## Structure
 
@@ -64,27 +69,33 @@ For web and mobile, copy the app's `.env.example` to `.env.local`. The API reads
 
 Every endpoint except `/health`, `/auth/login`, and `/auth/token` needs a session, and answers 401 without one.
 
-| Endpoint            | Purpose                                                               |
-| ------------------- | --------------------------------------------------------------------- |
-| `POST /auth/login`  | Signs a browser in with a cookie                                      |
-| `POST /auth/token`  | Returns a `token` for the mobile app, for `Authorization: Bearer ...` |
-| `POST /auth/logout` | Ends the session                                                      |
+| Endpoint             | Purpose                                                               |
+| -------------------- | --------------------------------------------------------------------- |
+| `POST /auth/login`   | Signs a browser in with a cookie                                      |
+| `POST /auth/token`   | Returns a `token` for the mobile app, for `Authorization: Bearer ...` |
+| `POST /auth/logout`  | Ends the session                                                      |
+| `PUT /auth/password` | Changes the password and ends all other sessions                      |
 
-The first two take `email` and `password`. A session lasts 30 days. See [ADR 0007](docs/decisions/0007-authentication.md).
+The first two take `email` and `password`, the last one `currentPassword` and `newPassword`. A session lasts 30 days. See [ADR 0007](docs/decisions/0007-authentication.md).
 
 ## Finance API
 
-| Endpoint                           | Purpose                                            |
-| ---------------------------------- | -------------------------------------------------- |
-| `/finance/accounts`                | Accounts with their current balance                |
-| `/finance/categories`              | Income and expense categories                      |
-| `/finance/transactions`            | Income, expenses, and transfers, with filters      |
-| `/finance/planned`                 | Expected transactions, once or recurring           |
-| `/finance/summary?from=...&to=...` | Income, expense, and net per currency and category |
+| Endpoint                                        | Purpose                                            |
+| ----------------------------------------------- | -------------------------------------------------- |
+| `/finance/accounts`                             | Accounts with their current balance                |
+| `/finance/categories`                           | Income and expense categories                      |
+| `/finance/transactions`                         | Income, expenses, and transfers, with filters      |
+| `/finance/planned`                              | Expected transactions, once or recurring           |
+| `/finance/planned/due?from=...&to=...`          | Open due dates of planned transactions             |
+| `/finance/budgets?from=...&to=...`              | Monthly limits and what was spent                  |
+| `/finance/reports/monthly?until=...&months=...` | The summary of each month                          |
+| `/finance/summary?from=...&to=...`              | Income, expense, and net per currency and category |
 
 Amounts are integers: rials for `IRR`, cents for `USD` and `EUR`. Clients show `IRR` in tomans (1 toman = 10 rials). See [ADR 0003](docs/decisions/0003-money-and-transactions.md).
 
 A planned transaction changes no balance. `nextOn` is its next due date. `POST /finance/planned/:id/record` with `dueOn`, `occurredOn`, and `amount` turns that due date into a transaction, and `POST /finance/planned/:id/skip` with `dueOn` passes over it. See [ADR 0010](docs/decisions/0010-planned-transactions.md).
+
+`PUT /finance/budgets` with `categoryId` (null for all expenses), `currency`, `startsOn`, and `amount` sets a monthly limit from that month on. A null `amount` ends it. See [ADR 0011](docs/decisions/0011-budgets.md).
 
 ## Tasks API
 
@@ -103,6 +114,14 @@ A planned transaction changes no balance. `nextOn` is its next due date. `POST /
 
 `/events` creates, replaces (`PUT`), and deletes events. The list needs `from`, `to` (at most one year), and `timeZone`, the zone where the user is. It returns the `occurrences` in that range, in that zone, and the `events` they belong to. See [ADR 0005](docs/decisions/0005-calendar-and-events.md).
 
+## Notes API
+
+`/notes` lists, creates, edits, and deletes notes. `search` finds the notes that contain every word, `tag` those with one tag, and `/notes/tags` lists the tags in use. See [ADR 0013](docs/decisions/0013-notes.md).
+
+## Export API
+
+`GET /export/data.json` downloads all data of the user, and `GET /export/transactions.csv` the transactions, with an optional `from` and `to`. See [ADR 0015](docs/decisions/0015-data-export.md).
+
 ## Reminders API
 
 Events, tasks, and planned transactions have a `reminders` list: minutes before the start, up to 10 values. All-day events, tasks, and planned transactions start at 00:00, so `-540` means 09:00 on the day and `900` means 09:00 on the day before. A task needs a due date for its reminders to come.
@@ -118,17 +137,22 @@ Events, tasks, and planned transactions have a `reminders` list: minutes before 
 | `/finance`              | Monthly summary, account balances, latest transactions                              |
 | `/finance/transactions` | Add, edit, delete, and filter transactions                                          |
 | `/finance/planned`      | Expected transactions: record, skip, edit, and delete                               |
+| `/finance/budgets`      | Monthly limits, and what is left of them                                            |
+| `/finance/reports`      | Income and expenses over 6 or 12 months, by category                                |
 | `/finance/accounts`     | Manage accounts                                                                     |
 | `/finance/categories`   | Manage categories                                                                   |
 | `/tasks`                | Add, edit, complete, and delete tasks                                               |
-| `/calendar`             | Jalali or Gregorian month with events and due tasks                                 |
+| `/calendar`             | Jalali or Gregorian month with events, due tasks, and payments                      |
+| `/calendar/agenda`      | The same as a list of 30 days, with what is overdue                                 |
 | `/reminders`            | Due reminders and those of the next 30 days                                         |
+| `/notes`                | Notes with tags and search                                                          |
+| `/settings`             | Download the data and change the password                                           |
 
 Interface text is in `packages/shared/src/messages/fa.json`, the only file that may contain Persian.
 
 ## Mobile app
 
-The app has the dashboard, the task lists, and forms for a new transaction, a new task, and recording a planned transaction. Accounts, categories, events, and planned transactions are managed on the web.
+The app has the dashboard, the agenda of the next 30 days, the task lists, notes, and forms for a new transaction, a new task, a new event, and recording a planned transaction. Accounts, categories, budgets, planned transactions, and changes to an existing event are on the web.
 
 To run it on a phone in the same network:
 

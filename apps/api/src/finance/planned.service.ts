@@ -5,9 +5,11 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { and, eq, getTableColumns } from 'drizzle-orm';
+import { and, eq, getTableColumns, lte } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
+import { addDays } from '../calendar/dates.js';
 import {
+  datesBetween,
   nextDate,
   recurrenceFromRow,
   recurrenceToColumns,
@@ -20,6 +22,7 @@ import {
 } from '../shared/database-errors.js';
 import type {
   CreatePlanned,
+  ListDue,
   MoneyInput,
   PlannedInput,
   RecordPlanned,
@@ -52,6 +55,25 @@ export class PlannedService {
       const [first, second] = [sortKey(a), sortKey(b)];
       return first < second ? -1 : first > second ? 1 : 0;
     });
+  }
+
+  /** By date. The dates are computed here, because only the rule is stored. */
+  async findDue(ownerId: string, { from, to }: ListDue) {
+    const rows = await this.db
+      .select()
+      .from(plannedTransactions)
+      .where(
+        and(
+          eq(plannedTransactions.ownerId, ownerId),
+          lte(plannedTransactions.startOn, to),
+        ),
+      )
+      .orderBy(plannedTransactions.title, plannedTransactions.id);
+    return rows
+      .flatMap((row) =>
+        openDates(row, from, to).map((dueOn) => ({ plannedId: row.id, dueOn })),
+      )
+      .sort((a, b) => (a.dueOn < b.dueOn ? -1 : a.dueOn > b.dueOn ? 1 : 0));
   }
 
   async findOne(ownerId: string, id: string) {
@@ -231,9 +253,21 @@ async function toValues(db: Database, ownerId: string, input: PlannedInput) {
   };
 }
 
-function nextOf(row: PlannedRow) {
-  const rule = { startOn: row.startOn, recurrence: recurrenceFromRow(row) };
-  return nextDate(rule, row.settledThrough);
+const ruleOf = (row: PlannedRow) => ({
+  startOn: row.startOn,
+  recurrence: recurrenceFromRow(row),
+});
+
+const nextOf = (row: PlannedRow) => nextDate(ruleOf(row), row.settledThrough);
+
+function openDates(row: PlannedRow, from: string, to: string) {
+  const { settledThrough } = row;
+  const isSettled = settledThrough !== null && settledThrough >= from;
+  return datesBetween(
+    ruleOf(row),
+    isSettled ? addDays(settledThrough, 1) : from,
+    to,
+  );
 }
 
 const toPlanned = (row: PlannedRow & { reminders: number[] }) => ({

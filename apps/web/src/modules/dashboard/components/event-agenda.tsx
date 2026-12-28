@@ -33,7 +33,7 @@ export function EventAgenda({ events, occurrences, today }: EventAgendaProps) {
           const day = visibleDay(occurrence, today);
           return (
             <li
-              key={`${occurrence.eventId} ${occurrence.startOn}`}
+              key={`${occurrence.eventId} ${occurrence.startOn} ${occurrence.startTime}`}
               className="px-4 py-3"
             >
               <Link

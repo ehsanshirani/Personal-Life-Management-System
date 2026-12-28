@@ -36,7 +36,7 @@ async function translate<T>(
   }
 }
 
-function databaseErrorCode(error: unknown): unknown {
+export function databaseErrorCode(error: unknown): unknown {
   const cause = error instanceof Error ? (error.cause ?? error) : error;
   return typeof cause === 'object' && cause !== null && 'code' in cause
     ? cause.code

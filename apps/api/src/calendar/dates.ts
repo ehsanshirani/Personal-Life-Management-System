@@ -43,3 +43,18 @@ export function addMonths(
   const result = toGregorian(year, month, day);
   return fromDays(Date.UTC(result.gy, result.gm - 1, result.gd) / DAY);
 }
+
+/** Whole months in the given calendar, oldest first. The last one contains the date. */
+export function monthsUntil(
+  date: IsoDate,
+  count: number,
+  calendar: CalendarSystem,
+): { from: IsoDate; to: IsoDate }[] {
+  const [gy, gm, gd] = date.split('-').map(Number);
+  const day = calendar === 'gregorian' ? gd : toJalaali(gy, gm, gd).jd;
+  const lastStart = addDays(date, 1 - day);
+  return Array.from({ length: count }, (_, index) => {
+    const from = addMonths(lastStart, index - count + 1, calendar);
+    return { from, to: addDays(addMonths(from, 1, calendar), -1) };
+  });
+}

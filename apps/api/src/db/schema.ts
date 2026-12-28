@@ -260,6 +260,40 @@ export const transactions = pgTable(
   ],
 );
 
+/**
+ * A monthly limit for the expenses of one category, or of all of them. A row
+ * holds from its date until the next row of the same category and currency,
+ * so a new limit does not change the months before it.
+ */
+export const budgets = pgTable(
+  'budgets',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    ownerId,
+    /** Null for the expenses of all categories together. */
+    categoryId: uuid('category_id'),
+    currency: currency().notNull(),
+    /** The first day of the first month with this limit. */
+    startsOn: date('starts_on', { mode: 'string' }).notNull(),
+    /** Null when the budget ends here. */
+    amount: bigint({ mode: 'number' }),
+    createdAt,
+    updatedAt,
+  },
+  (table) => [
+    foreignKey({
+      name: 'budgets_category_fk',
+      columns: [table.ownerId, table.categoryId],
+      foreignColumns: [categories.ownerId, categories.id],
+    }).onDelete('cascade'),
+    check('budgets_amount_positive', sql`${table.amount} > 0`),
+    unique('budgets_one_limit_per_date')
+      .on(table.ownerId, table.categoryId, table.currency, table.startsOn)
+      .nullsNotDistinct(),
+    index().on(table.categoryId),
+  ],
+);
+
 export const taskStatus = pgEnum('task_status', [
   'todo',
   'in_progress',
@@ -370,5 +404,27 @@ export const reminders = pgTable(
     unique().on(table.taskId, table.minutesBefore),
     unique().on(table.plannedId, table.minutesBefore),
     index().on(table.ownerId),
+  ],
+);
+
+export const notes = pgTable(
+  'notes',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    ownerId,
+    /** Can be empty, but not together with the body. */
+    title: text().notNull().default(''),
+    body: text().notNull().default(''),
+    tags: text()
+      .array()
+      .notNull()
+      .default(sql`'{}'`),
+    pinned: boolean().notNull().default(false),
+    createdAt,
+    updatedAt,
+  },
+  (table) => [
+    check('notes_not_empty', sql`${table.title} <> '' or ${table.body} <> ''`),
+    index().on(table.ownerId, table.updatedAt),
   ],
 );

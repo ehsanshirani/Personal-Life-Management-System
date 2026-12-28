@@ -1,9 +1,12 @@
 import { randomUUID } from 'node:crypto';
+import { setTimeout } from 'node:timers/promises';
 import type { INestApplication } from '@nestjs/common';
 import { eq } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
+import { AuthService } from '../src/auth/auth.service.js';
+import { LoginLimiter } from '../src/auth/login-limiter.js';
 import { hashPassword } from '../src/auth/password.js';
 import { sessions, users } from '../src/db/schema.js';
 import { createTestApp, type Agent } from './test-app.js';
@@ -53,6 +56,9 @@ describe('Authentication (e2e)', () => {
     '/tasks',
     '/events',
     '/reminders',
+    '/notes',
+    '/export/data.json',
+    '/export/transactions.csv',
   ])('keeps %s closed without a session', async (path) => {
     await http().get(path).expect(401);
     await http()
@@ -135,6 +141,122 @@ describe('Authentication (e2e)', () => {
     await owner.get(path).expect(200);
     await http().get(path).set('Cookie', pair).expect(404);
     await http().delete(path).set('Cookie', pair).expect(404);
+  });
+
+  // Each check of a password is slow on purpose.
+  describe('changing the password', { timeout: 20_000 }, () => {
+    const NEW_PASSWORD = 'another password';
+    const valid = {
+      currentPassword: user.password,
+      newPassword: NEW_PASSWORD,
+    };
+    const newSession = async () =>
+      `plms_session=${(await app.get(AuthService).createSession(user.id)).token}`;
+    const change = (cookie: string, body: object) =>
+      http().put('/auth/password').set('Cookie', cookie).send(body);
+    const isSignedIn = async (cookie: string) =>
+      (await http().get('/finance/accounts').set('Cookie', cookie)).status ===
+      200;
+    const storedHash = async () => {
+      const [{ passwordHash }] = await db
+        .select({ passwordHash: users.passwordHash })
+        .from(users)
+        .where(eq(users.id, user.id));
+      return passwordHash!;
+    };
+    let hash: string;
+
+    beforeAll(async () => {
+      hash = await storedHash();
+    });
+    afterEach(async () => {
+      app.get(LoginLimiter).succeed('127.0.0.1');
+      await db
+        .update(users)
+        .set({ passwordHash: hash })
+        .where(eq(users.id, user.id));
+    });
+
+    it('ends all other sessions of the user and keeps this one', async () => {
+      const [mine, other] = [await newSession(), await newSession()];
+      await change(mine, valid).expect(204);
+
+      expect(await isSignedIn(mine)).toBe(true);
+      expect(await isSignedIn(other)).toBe(false);
+      await owner.get('/finance/accounts').expect(200);
+      await http().post('/auth/token').send(credentials).expect(401);
+      await http()
+        .post('/auth/token')
+        .send({ ...credentials, password: NEW_PASSWORD })
+        .expect(201);
+    });
+
+    it('changes nothing when the current password is wrong', async () => {
+      const [mine, other] = [await newSession(), await newSession()];
+      await change(mine, { ...valid, currentPassword: 'other' }).expect(403);
+      expect(await isSignedIn(mine)).toBe(true);
+      expect(await isSignedIn(other)).toBe(true);
+      expect(await storedHash()).toBe(hash);
+    });
+
+    it('lets only one of two changes at the same time win', async () => {
+      const cookies = [await newSession(), await newSession()];
+      const statuses = (
+        await Promise.all(cookies.map((cookie) => change(cookie, valid)))
+      ).map(({ status }) => status);
+      expect(statuses).toContain(204);
+      expect(statuses).toContain(403);
+      expect(await Promise.all(cookies.map(isSignedIn))).toEqual(
+        statuses.map((status) => status === 204),
+      );
+    });
+
+    it('leaves no session for a sign-in with the old password that comes just before', async () => {
+      const passwordHash = await hashPassword(NEW_PASSWORD);
+      let signIn!: Promise<number>;
+      await db.transaction(async (tx) => {
+        await tx
+          .update(users)
+          .set({ passwordHash })
+          .where(eq(users.id, user.id));
+        // It still reads the old hash, and must wait for the change to finish.
+        signIn = http()
+          .post('/auth/token')
+          .send(credentials)
+          .then(({ status }) => status);
+        await Promise.race([signIn, setTimeout(2000)]);
+      });
+      expect(await signIn).toBe(401);
+    });
+
+    it('refuses a weak password and a request without a session', async () => {
+      const cookie = await newSession();
+      const bodies = [
+        { ...valid, newPassword: '123456789' },
+        { ...valid, newPassword: 'x'.repeat(201) },
+        { newPassword: NEW_PASSWORD },
+        { ...valid, email: 'x@example.com' },
+      ];
+      for (const body of bodies) await change(cookie, body).expect(400);
+      await http().put('/auth/password').send(valid).expect(401);
+      expect(await storedHash()).toBe(hash);
+    });
+
+    it('refuses a user who has no password', async () => {
+      await owner.put('/auth/password').send(valid).expect(403);
+    });
+
+    it('shares the limit against guessing with signing in', async () => {
+      const cookie = await newSession();
+      const guess = { ...valid, currentPassword: 'guess' };
+      const responses = await Promise.all(
+        Array.from({ length: 11 }, () => change(cookie, guess)),
+      );
+      const count = (status: number) =>
+        responses.filter((response) => response.status === status).length;
+      expect([count(403), count(429)]).toEqual([10, 1]);
+      await http().post('/auth/token').send(credentials).expect(429);
+    });
   });
 
   it('stops guessing, also when the guesses come together', async () => {

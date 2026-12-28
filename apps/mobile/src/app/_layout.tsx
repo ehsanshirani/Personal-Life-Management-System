@@ -55,6 +55,9 @@ function Navigator() {
         />
         <Stack.Screen name="record/[id]" options={{ presentation: "modal" }} />
         <Stack.Screen name="new-task" options={{ presentation: "modal" }} />
+        <Stack.Screen name="new-event" options={{ presentation: "modal" }} />
+        <Stack.Screen name="new-note" options={{ presentation: "modal" }} />
+        <Stack.Screen name="note/[id]" options={{ presentation: "modal" }} />
       </Stack.Protected>
       <Stack.Protected guard={!isSignedIn}>
         <Stack.Screen name="sign-in" />

@@ -2,7 +2,7 @@ import type { Api } from "@/api/client";
 import { useLoad } from "@/api/use-load";
 import { TransactionForm } from "@/finance/transaction-form";
 import { Button } from "@/ui/button";
-import { closeForm } from "@/ui/form-screen";
+import { useCloseForm } from "@/ui/form-screen";
 import { LoadState, Screen } from "@/ui/screen";
 import type { Account, Category } from "@plms/shared/finance/types";
 import messages from "@plms/shared/messages";
@@ -20,6 +20,7 @@ async function loadChoices(api: Api) {
 
 export default function NewTransactionScreen() {
   const { data, failed, reload } = useLoad(loadChoices);
+  const closeForm = useCloseForm();
   if (data) return <TransactionForm {...data} />;
   return (
     <Screen

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { calendarDate } from '../calendar/recurrence.schema.js';
 import { taskPriority, taskStatus } from '../db/schema.js';
 import { reminderMinutes } from '../reminders/reminder-rows.js';
 import { clientId, hasChanges, NO_CHANGES } from '../shared/validation.js';
@@ -7,7 +8,7 @@ const title = z.string().trim().min(1).max(200);
 const description = z.string().trim().max(5000);
 const status = z.enum(taskStatus.enumValues);
 const priority = z.enum(taskPriority.enumValues);
-const optionalDate = z.iso.date().nullable();
+const optionalDate = calendarDate.nullable();
 
 export const createTaskSchema = z.strictObject({
   ...clientId,
@@ -48,9 +49,9 @@ export const TASK_VIEWS = [
 export const listTasksSchema = z.strictObject({
   view: z.enum(TASK_VIEWS).default('open'),
   /** The date where the user is. The server cannot know it. */
-  today: z.iso.date(),
-  dueFrom: z.iso.date().optional(),
-  dueTo: z.iso.date().optional(),
+  today: calendarDate,
+  dueFrom: calendarDate.optional(),
+  dueTo: calendarDate.optional(),
   limit: z.coerce.number().int().min(1).max(200).default(50),
   offset: z.coerce.number().int().min(0).default(0),
 });

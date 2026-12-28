@@ -1,8 +1,10 @@
 import type { ReactNode } from "react";
+import Link from "next/link";
 import messages from "@plms/shared/messages";
 import { LogoutButton } from "@/modules/auth/logout-button";
 import { ReminderBadge } from "@/modules/reminders/components/reminder-badge";
 import { NavLinks } from "@/shared/components/nav-links";
+import { quietButton } from "@/shared/components/styles";
 
 const LINKS = [
   { href: "/", label: messages.nav.dashboard },
@@ -14,6 +16,7 @@ const LINKS = [
     label: messages.nav.reminders,
     badge: <ReminderBadge />,
   },
+  { href: "/notes", label: messages.nav.notes },
 ];
 
 export default function AppLayout({ children }: { children: ReactNode }) {
@@ -31,7 +34,12 @@ export default function AppLayout({ children }: { children: ReactNode }) {
           <div className="order-last basis-full sm:order-none sm:ms-auto sm:basis-auto">
             <NavLinks matchNested label={messages.nav.main} links={LINKS} />
           </div>
-          <LogoutButton />
+          <div className="flex items-center">
+            <Link href="/settings" className={quietButton}>
+              {messages.nav.settings}
+            </Link>
+            <LogoutButton />
+          </div>
         </div>
       </header>
       <main id="content" className="mx-auto w-full max-w-5xl px-4 py-8">

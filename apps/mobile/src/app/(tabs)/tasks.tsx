@@ -6,13 +6,13 @@ import {
   TASK_VIEWS,
   toggleTask,
   type Task,
-  type TaskPage,
   type TaskView,
 } from "@plms/shared/tasks/types";
 import { router } from "expo-router";
 import { useCallback, useState } from "react";
 import { View } from "react-native";
 import type { Api } from "@/api/client";
+import { loadPages, PAGE_SIZE } from "@/api/load-pages";
 import { useLoad } from "@/api/use-load";
 import { useMutation } from "@/api/use-mutation";
 import { TaskRow } from "@/tasks/task-row";
@@ -23,7 +23,6 @@ import { LoadState, Screen } from "@/ui/screen";
 import { Text } from "@/ui/text";
 
 const t = messages.tasks;
-const PAGE_SIZE = 50;
 
 export default function TasksScreen() {
   const [view, setView] = useState<TaskView>(DEFAULT_VIEW);
@@ -42,17 +41,7 @@ function TaskList({ view, onViewChange }: TaskListProps) {
     async (api: Api) => {
       const date = today();
       const query = { view, today: date };
-      const pages = await Promise.all(
-        Array.from({ length: limit / PAGE_SIZE }, (_, index) =>
-          api.get<TaskPage>("/tasks", {
-            ...query,
-            limit: PAGE_SIZE,
-            offset: index * PAGE_SIZE,
-          }),
-        ),
-      );
-      const items = pages.flatMap((page) => page.items);
-      return { date, items, total: pages[0].total };
+      return { date, ...(await loadPages<Task>(api, "/tasks", query, limit)) };
     },
     [view, limit],
   );

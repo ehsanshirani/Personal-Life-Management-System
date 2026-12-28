@@ -6,7 +6,7 @@ import { useState } from "react";
 import { useMutation } from "@/api/use-mutation";
 import { OptionalDateField } from "@/ui/date-field";
 import { ChoiceField, TextField } from "@/ui/fields";
-import { closeForm, FormScreen } from "@/ui/form-screen";
+import { FormScreen, useCloseForm } from "@/ui/form-screen";
 
 const t = messages.tasks;
 
@@ -20,6 +20,7 @@ export default function NewTaskScreen() {
   const [description, setDescription] = useState("");
   const [titleError, setTitleError] = useState<string>();
   const { mutate, pending, error } = useMutation();
+  const closeForm = useCloseForm();
 
   async function submit() {
     setTitleError(title.trim() ? undefined : messages.errors.required);

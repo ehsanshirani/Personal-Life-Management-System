@@ -11,6 +11,7 @@ The system holds the private data of one person. The phone reaches the API from 
 
 - There is one user with an email and a password. There is no public sign-up.
 - `npm run user:set` on the server sets the email and the password. It is also the way to recover a lost password. It signs out every device.
+- The password can be changed while signed in (`PUT /auth/password`). This ends all other sessions, also one from a sign-in that is being checked at that moment. It shares the limit against guessing with sign-in. A wrong current password is answered with 403, because clients sign out on 401.
 - Passwords are hashed with scrypt from Node.js, so no extra dependency is needed.
 - A session is a random token that is valid for 30 days. The database stores only its SHA-256 hash. Unlike a signed token such as a JWT, a session can be ended at once.
 - Browsers get the token in an `HttpOnly`, `Secure`, `SameSite=Lax` cookie. The mobile app gets it in the response and sends it in the `Authorization` header.

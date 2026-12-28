@@ -239,4 +239,9 @@ describe('Finance (e2e)', () => {
   it('rejects a reversed date range', async () => {
     await get('summary?from=2026-02-01&to=2026-01-01').expect(400);
   });
+
+  it('refuses dates outside the years that the calendars support', async () => {
+    const path = '/finance/transactions';
+    await agent.get(path).query({ from: '0000-01-01' }).expect(400);
+  });
 });

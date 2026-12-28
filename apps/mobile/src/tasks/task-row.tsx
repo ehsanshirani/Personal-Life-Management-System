@@ -17,13 +17,23 @@ interface TaskRowProps {
   today: IsoDate;
   disabled: boolean;
   onToggle: (done: boolean) => void;
+  /** Says what the row is in a list with other things. */
+  kind?: string;
 }
 
-export function TaskRow({ task, today, disabled, onToggle }: TaskRowProps) {
+export function TaskRow({
+  task,
+  today,
+  disabled,
+  onToggle,
+  kind,
+}: TaskRowProps) {
   const colors = useColors();
   const checked = task.status === "done";
   const isClosed = checked || task.status === "canceled";
-  const details = formatTaskDetails(task);
+  const details = [kind, formatTaskDetails(task)]
+    .filter(Boolean)
+    .join(" \u00b7 ");
 
   return (
     <View

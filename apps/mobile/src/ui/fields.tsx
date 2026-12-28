@@ -1,3 +1,4 @@
+import Ionicons from "@expo/vector-icons/Ionicons";
 import messages from "@plms/shared/messages";
 import { useState, type PropsWithChildren, type ReactNode } from "react";
 import {
@@ -49,6 +50,8 @@ interface TextFieldProps extends TextInputProps {
   hint?: ReactNode;
   /** For text that is not Persian, such as an email address. */
   isLtr?: boolean;
+  /** Of a field with several lines. */
+  minHeight?: number;
 }
 
 export function TextField({
@@ -57,6 +60,7 @@ export function TextField({
   hint,
   isLtr = false,
   multiline,
+  minHeight = 96,
   ...input
 }: TextFieldProps) {
   const colors = useColors();
@@ -69,7 +73,7 @@ export function TextField({
         style={[
           controlStyle(colors, Boolean(error)),
           {
-            minHeight: multiline ? 96 : TOUCH,
+            minHeight: multiline ? minHeight : TOUCH,
             paddingVertical: 10,
             color: colors.foreground,
             fontFamily: FONTS.regular,
@@ -81,6 +85,43 @@ export function TextField({
         ]}
       />
     </Field>
+  );
+}
+
+interface CheckboxFieldProps {
+  label: string;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+}
+
+export function CheckboxField({
+  label,
+  checked,
+  onChange,
+}: CheckboxFieldProps) {
+  const colors = useColors();
+  return (
+    <Pressable
+      accessibilityRole="checkbox"
+      accessibilityLabel={label}
+      accessibilityState={{ checked }}
+      aria-checked={checked}
+      onPress={() => onChange(!checked)}
+      style={({ pressed }) => ({
+        minHeight: TOUCH,
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 10,
+        opacity: pressed ? 0.7 : 1,
+      })}
+    >
+      <Ionicons
+        name={checked ? "checkbox" : "square-outline"}
+        size={24}
+        color={checked ? colors.primary : colors.subtle}
+      />
+      <Text style={{ flex: 1 }}>{label}</Text>
+    </Pressable>
   );
 }
 

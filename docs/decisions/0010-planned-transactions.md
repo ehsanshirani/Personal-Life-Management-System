@@ -23,4 +23,3 @@ Rent, installments, and salaries are known before they happen. They must be remi
 
 - When several due dates were missed, the user settles them one by one, from the oldest.
 - A skipped due date cannot be opened again, except by giving the plan a new first date.
-- The calendar page does not show planned transactions yet.

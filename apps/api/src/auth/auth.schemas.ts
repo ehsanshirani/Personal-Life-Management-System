@@ -7,7 +7,15 @@ export const signInSchema = z.strictObject({
 export type SignIn = z.infer<typeof signInSchema>;
 
 /** Stricter than signing in, where a wrong value is simply not found. */
+const newPassword = z.string().min(10).max(200);
+
 export const newCredentialsSchema = z.object({
   email: z.string().trim().toLowerCase().max(254).pipe(z.email()),
-  password: z.string().min(10).max(200),
+  password: newPassword,
 });
+
+export const changePasswordSchema = z.strictObject({
+  currentPassword: signInSchema.shape.password,
+  newPassword,
+});
+export type ChangePassword = z.infer<typeof changePasswordSchema>;

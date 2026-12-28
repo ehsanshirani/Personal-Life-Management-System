@@ -8,7 +8,7 @@ import { useLoad } from "@/api/use-load";
 import { RecordForm } from "@/finance/record-form";
 import { Button } from "@/ui/button";
 import { EmptyCard } from "@/ui/card";
-import { closeForm } from "@/ui/form-screen";
+import { useCloseForm } from "@/ui/form-screen";
 import { LoadState, Screen } from "@/ui/screen";
 
 export default function RecordScreen() {
@@ -26,6 +26,7 @@ export default function RecordScreen() {
     [id],
   );
   const { data, failed, reload } = useLoad(load);
+  const closeForm = useCloseForm();
 
   if (data && isOpen(data.planned)) {
     // The key starts the form again when another due date is next.

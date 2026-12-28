@@ -4,6 +4,13 @@ import messages from "@plms/shared/messages";
 import type { ComponentProps } from "react";
 import { Text } from "@/ui/text";
 
+/** By the type of a transaction. */
+export const AMOUNT_COLOR = {
+  income: "income",
+  expense: "expense",
+  transfer: "foreground",
+} as const;
+
 interface MoneyProps extends Omit<ComponentProps<typeof Text>, "children"> {
   amount: number;
   currency: Currency;

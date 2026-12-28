@@ -41,12 +41,38 @@ export default function TabsLayout() {
         }}
       />
       <Tabs.Screen
+        name="agenda"
+        options={{
+          title: messages.nav.agenda,
+          tabBarIcon: ({ focused, size }) => (
+            <Ionicons
+              name="calendar-outline"
+              color={focused ? colors.primary : colors.subtle}
+              size={size}
+            />
+          ),
+        }}
+      />
+      <Tabs.Screen
         name="tasks"
         options={{
           title: messages.nav.tasks,
           tabBarIcon: ({ focused, size }) => (
             <Ionicons
               name="checkbox-outline"
+              color={focused ? colors.primary : colors.subtle}
+              size={size}
+            />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="notes"
+        options={{
+          title: messages.nav.notes,
+          tabBarIcon: ({ focused, size }) => (
+            <Ionicons
+              name="document-text-outline"
               color={focused ? colors.primary : colors.subtle}
               size={size}
             />

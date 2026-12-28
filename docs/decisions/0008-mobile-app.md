@@ -9,10 +9,10 @@ The phone is for quick entry and a daily overview. It must show the same dates, 
 
 ## Decision
 
-- `packages/shared` holds what both apps need and what does not depend on a platform: the interface text, Jalali dates, amounts, the types of the API, and the reading of a transaction form. It is TypeScript source without a build step.
+- `packages/shared` holds what both apps need and what does not depend on a platform: the interface text, Jalali dates, amounts, the types of the API, the order of the agenda, and the reading of forms. It is TypeScript source without a build step.
 - The API stays the only place that decides. The shared rules only tell the user earlier what to correct.
-- The app uses Expo Router, with a tab for the dashboard and one for tasks. New transactions and new tasks open above them.
-- The first version adds transactions and tasks, completes tasks, and dismisses reminders. Everything else is done on the web.
+- The app uses Expo Router, with tabs for the dashboard, the agenda, tasks, and notes. Forms open above them.
+- The app adds transactions, tasks, and events, completes tasks, records planned transactions, dismisses reminders, and manages notes. Everything else is done on the web.
 - The session token is kept in the secure storage of the phone and is left out of backups. When the API answers 401, the app forgets it and asks to sign in. Signing out without a connection also forgets it on the phone, but the session then ends on the server only when it expires.
 - The interface is right-to-left on every phone, whatever its language is.
 - A screen loads its data when it opens, when the user comes back to it, and after a change. There is no cache and no offline mode.

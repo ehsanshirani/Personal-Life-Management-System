@@ -183,6 +183,76 @@ describe('Planned transactions (e2e)', () => {
     expect(ids.indexOf(finished.id)).toBeGreaterThan(ids.indexOf(later.id));
   });
 
+  describe('due dates', () => {
+    const due = async (from: string, to: string, id: string) => {
+      const { body } = await agent
+        .get(`/finance/planned/due?from=${from}&to=${to}`)
+        .expect(200);
+      return (body as { plannedId: string; dueOn: string }[])
+        .filter(({ plannedId }) => plannedId === id)
+        .map(({ dueOn }) => dueOn);
+    };
+
+    it('lists every open one in the range, with both ends', async () => {
+      const { id } = await plan();
+      expect(await due(FIRST, THIRD, id)).toEqual([FIRST, SECOND, THIRD]);
+      expect(await due('2026-12-27', '2027-02-23', id)).toEqual([SECOND]);
+      expect(await due('2026-12-01', '2026-12-25', id)).toEqual([]);
+    });
+
+    it('leaves out what is recorded or skipped', async () => {
+      const { id } = await plan();
+      await record(id, FIRST).expect(201);
+      expect(await due(FIRST, THIRD, id)).toEqual([SECOND, THIRD]);
+      await skip(id, SECOND).expect(204);
+      expect(await due(FIRST, THIRD, id)).toEqual([THIRD]);
+      // The whole range is settled.
+      expect(await due(FIRST, SECOND, id)).toEqual([]);
+    });
+
+    it('stops at the last date, and lists a single one once', async () => {
+      const ending = await plan({ recurrence: { ...MONTHLY, until: SECOND } });
+      expect(await due(FIRST, THIRD, ending.id)).toEqual([FIRST, SECOND]);
+      const single = await plan({ recurrence: null });
+      expect(await due(FIRST, THIRD, single.id)).toEqual([FIRST]);
+    });
+
+    it('sorts the dates of different plans together', async () => {
+      const late = await plan({ title: 'A', startOn: '2031-05-20' });
+      const early = await plan({ title: 'B', startOn: '2031-05-10' });
+      const ids = [late.id, early.id];
+      const { body } = await agent
+        .get('/finance/planned/due?from=2031-05-01&to=2031-06-15')
+        .expect(200);
+      const dates = body as { plannedId: string; dueOn: string }[];
+      expect(dates.map(({ dueOn }) => dueOn)).toEqual(
+        dates.map(({ dueOn }) => dueOn).toSorted(),
+      );
+      expect(
+        dates
+          .filter(({ plannedId }) => ids.includes(plannedId))
+          .map(({ plannedId }) => plannedId),
+      ).toEqual([early.id, late.id, early.id]);
+    });
+
+    it.each([
+      '',
+      '?from=2026-01-01',
+      '?from=2026-01-02&to=2026-01-01',
+      '?from=2026-02-30&to=2026-03-01',
+      '?from=2026-01-01&to=2027-01-02',
+      '?from=2026-01-01&to=2026-01-31&extra=1',
+    ])('refuses the range "%s"', async (query) => {
+      await agent.get(`/finance/planned/due${query}`).expect(400);
+    });
+
+    it('accepts one year', async () => {
+      await agent
+        .get('/finance/planned/due?from=2026-01-01&to=2027-01-01')
+        .expect(200);
+    });
+  });
+
   it('records a transfer between two currencies with both amounts', async () => {
     const toAccountId = await account('USD');
     const transfer = { type: 'transfer', toAccountId };
@@ -238,6 +308,10 @@ describe('Planned transactions (e2e)', () => {
       const path = `/finance/planned/${id}`;
       const list = await other.agent.get('/finance/planned').expect(200);
       expect(list.body).toEqual([]);
+      const due = await other.agent
+        .get(`/finance/planned/due?from=${FIRST}&to=${THIRD}`)
+        .expect(200);
+      expect(due.body).toEqual([]);
       await other.agent.get(path).expect(404);
       await other.agent.put(path).send(rent()).expect(404);
       await other.agent.post(`${path}/skip`).send({ dueOn: FIRST }).expect(404);
