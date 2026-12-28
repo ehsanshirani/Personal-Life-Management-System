@@ -1,3 +1,7 @@
+import {
+  recurrenceFromRow,
+  recurrenceToColumns,
+} from '../calendar/recurrence.js';
 import type { events } from '../db/schema.js';
 import type { EventFields } from './events.schemas.js';
 
@@ -10,10 +14,7 @@ export function toColumns({ time, recurrence, ...fields }: RowFields) {
     startTime: time?.start ?? null,
     endTime: time?.end ?? null,
     timeZone: time?.zone ?? null,
-    frequency: recurrence?.frequency ?? null,
-    interval: recurrence?.interval ?? null,
-    calendar: recurrence?.calendar ?? null,
-    until: recurrence?.until ?? null,
+    ...recurrenceToColumns(recurrence),
   };
 }
 
@@ -32,13 +33,6 @@ export function fromRow(row: EventRow): RowFields & { id: string } {
           zone: row.timeZone!,
         }
       : null,
-    recurrence: row.frequency
-      ? {
-          frequency: row.frequency,
-          interval: row.interval!,
-          calendar: row.calendar!,
-          until: row.until,
-        }
-      : null,
+    recurrence: recurrenceFromRow(row),
   };
 }

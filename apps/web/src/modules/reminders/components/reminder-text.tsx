@@ -7,13 +7,14 @@ import {
 
 export function ReminderText({ reminder }: { reminder: Reminder }) {
   const { source, startOn } = reminder;
-  const isTask = source.type === "task";
+  const href = {
+    event: `/calendar?day=${startOn}`,
+    task: tasksHref("open"),
+    planned: "/finance/planned",
+  }[source.type];
   return (
     <div className="min-w-0 flex-1 basis-48">
-      <Link
-        href={isTask ? tasksHref("open") : `/calendar?day=${startOn}`}
-        className="font-medium wrap-anywhere hover:underline"
-      >
+      <Link href={href} className="font-medium wrap-anywhere hover:underline">
         {source.title}
       </Link>
       <p className="text-sm text-subtle">{formatReminderDetails(reminder)}</p>

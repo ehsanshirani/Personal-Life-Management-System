@@ -1,6 +1,7 @@
 import "server-only";
 import type { IsoDate } from "@plms/shared/calendar/jalali";
 import { apiGet } from "@/shared/api";
+import type { PlannedTransaction } from "@plms/shared/finance/planned";
 import type {
   Account,
   Category,
@@ -14,6 +15,9 @@ export const getCategories = () => apiGet<Category[]>("/finance/categories");
 
 export const getSummary = (range: { from: IsoDate; to: IsoDate }) =>
   apiGet<Summary>("/finance/summary", range);
+
+export const getPlanned = () =>
+  apiGet<PlannedTransaction[]>("/finance/planned");
 
 export const getTransactions = (query: {
   from?: IsoDate;

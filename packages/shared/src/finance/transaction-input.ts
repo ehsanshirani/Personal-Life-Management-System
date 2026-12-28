@@ -1,12 +1,12 @@
 import type { IsoDate } from "../calendar/jalali";
 import messages from "../messages/fa.json";
-import { parseAmount } from "./money";
-import type { Account, Currency, TransactionType } from "./types";
+import { parseAmount, toAmountInput } from "./money";
+import type { Account, Currency, Transaction, TransactionType } from "./types";
 
 const DEFAULT_CURRENCY: Currency = "IRR";
 
-/** What the user has typed and chosen in a transaction form. */
-export interface TransactionInput {
+/** What the user has typed and chosen about the money of a transaction. */
+export interface MoneyInput {
   type: TransactionType;
   accountId: string;
   toAccountId: string;
@@ -14,11 +14,14 @@ export interface TransactionInput {
   categoryId: string;
   amount: string;
   toAmount: string;
+}
+
+export interface TransactionInput extends MoneyInput {
   occurredOn: IsoDate;
   description: string;
 }
 
-export type TransactionErrors = Partial<
+export type MoneyErrors = Partial<
   Record<"accountId" | "toAccountId" | "amount" | "toAmount", string>
 >;
 
@@ -30,7 +33,7 @@ export function currencyOf(accounts: Account[], id: string | null): Currency {
 
 /** A transfer between two currencies has a second amount. */
 export function needsToAmount(
-  { type, accountId, toAccountId }: TransactionInput,
+  { type, accountId, toAccountId }: MoneyInput,
   accounts: Account[],
 ): boolean {
   return (
@@ -42,7 +45,7 @@ export function needsToAmount(
 }
 
 /** Returns the body for the API, or what the user has to correct. */
-export function readTransaction(input: TransactionInput, accounts: Account[]) {
+export function readMoney(input: MoneyInput, accounts: Account[]) {
   const { type, accountId, toAccountId, categoryId } = input;
   const isTransfer = type === "transfer";
   const hasToAmount = needsToAmount(input, accounts);
@@ -52,7 +55,7 @@ export function readTransaction(input: TransactionInput, accounts: Account[]) {
     currencyOf(accounts, toAccountId),
   );
 
-  const errors: TransactionErrors = {};
+  const errors: MoneyErrors = {};
   if (!accountId) errors.accountId = messages.errors.select;
   if (!amount || amount < 0) errors.amount = messages.errors.amount;
   if (isTransfer && !toAccountId) {
@@ -71,11 +74,49 @@ export function readTransaction(input: TransactionInput, accounts: Account[]) {
       type,
       accountId,
       amount,
-      occurredOn: input.occurredOn,
-      description: input.description,
       ...(isTransfer
         ? { toAccountId, ...(hasToAmount && { toAmount }) }
         : { categoryId: categoryId || null }),
     },
+  };
+}
+
+/** The same for a transaction that has happened. */
+export function readTransaction(input: TransactionInput, accounts: Account[]) {
+  const { errors, body } = readMoney(input, accounts);
+  if (!body) return { errors };
+  const { occurredOn, description } = input;
+  return { errors, body: { ...body, occurredOn, description } };
+}
+
+type Money = Pick<
+  Transaction,
+  "type" | "accountId" | "amount" | "toAccountId" | "toAmount" | "categoryId"
+>;
+
+/** The form of a stored transaction, or an empty one. */
+export function toMoneyInput(accounts: Account[], stored?: Money): MoneyInput {
+  if (!stored) {
+    const open = accounts.filter((account) => !account.archived);
+    return {
+      type: "expense",
+      accountId: open.length === 1 ? open[0].id : "",
+      toAccountId: "",
+      categoryId: "",
+      amount: "",
+      toAmount: "",
+    };
+  }
+  const { type, accountId, toAccountId, categoryId, amount, toAmount } = stored;
+  return {
+    type,
+    accountId,
+    toAccountId: toAccountId ?? "",
+    categoryId: categoryId ?? "",
+    amount: toAmountInput(amount, currencyOf(accounts, accountId)),
+    toAmount:
+      toAmount === null
+        ? ""
+        : toAmountInput(toAmount, currencyOf(accounts, toAccountId)),
   };
 }

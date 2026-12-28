@@ -12,6 +12,7 @@ One place to manage your time, money, and life.
 - [ADR 0007: Authentication](docs/decisions/0007-authentication.md)
 - [ADR 0008: Mobile app and shared package](docs/decisions/0008-mobile-app.md)
 - [ADR 0009: Deployment](docs/decisions/0009-deployment.md)
+- [ADR 0010: Planned transactions](docs/decisions/0010-planned-transactions.md)
 
 ## Structure
 
@@ -78,9 +79,12 @@ The first two take `email` and `password`. A session lasts 30 days. See [ADR 000
 | `/finance/accounts`                | Accounts with their current balance                |
 | `/finance/categories`              | Income and expense categories                      |
 | `/finance/transactions`            | Income, expenses, and transfers, with filters      |
+| `/finance/planned`                 | Expected transactions, once or recurring           |
 | `/finance/summary?from=...&to=...` | Income, expense, and net per currency and category |
 
 Amounts are integers: rials for `IRR`, cents for `USD` and `EUR`. Clients show `IRR` in tomans (1 toman = 10 rials). See [ADR 0003](docs/decisions/0003-money-and-transactions.md).
+
+A planned transaction changes no balance. `nextOn` is its next due date. `POST /finance/planned/:id/record` with `dueOn`, `occurredOn`, and `amount` turns that due date into a transaction, and `POST /finance/planned/:id/skip` with `dueOn` passes over it. See [ADR 0010](docs/decisions/0010-planned-transactions.md).
 
 ## Tasks API
 
@@ -101,29 +105,30 @@ Amounts are integers: rials for `IRR`, cents for `USD` and `EUR`. Clients show `
 
 ## Reminders API
 
-Events and tasks have a `reminders` list: minutes before the start, up to 10 values. All-day events and tasks start at 00:00, so `-540` means 09:00 on the day and `900` means 09:00 on the day before. A task needs a due date for its reminders to come.
+Events, tasks, and planned transactions have a `reminders` list: minutes before the start, up to 10 values. All-day events, tasks, and planned transactions start at 00:00, so `-540` means 09:00 on the day and `900` means 09:00 on the day before. A task needs a due date for its reminders to come.
 
 `GET /reminders?timeZone=...` returns the reminders that are `due` and the `upcoming` ones of the next 30 days. `POST /reminders/:id/dismiss` with `through`, the `remindAt` that the user has seen, removes a due reminder. See [ADR 0006](docs/decisions/0006-reminders.md).
 
 ## Web pages
 
-| Page                    | Purpose                                                                   |
-| ----------------------- | ------------------------------------------------------------------------- |
-| `/`                     | Dashboard: due reminders, tasks, the next 7 days, balances, and quick add |
-| `/login`                | Sign in                                                                   |
-| `/finance`              | Monthly summary, account balances, latest transactions                    |
-| `/finance/transactions` | Add, edit, delete, and filter transactions                                |
-| `/finance/accounts`     | Manage accounts                                                           |
-| `/finance/categories`   | Manage categories                                                         |
-| `/tasks`                | Add, edit, complete, and delete tasks                                     |
-| `/calendar`             | Jalali or Gregorian month with events and due tasks                       |
-| `/reminders`            | Due reminders and those of the next 30 days                               |
+| Page                    | Purpose                                                                             |
+| ----------------------- | ----------------------------------------------------------------------------------- |
+| `/`                     | Dashboard: due reminders, payments, tasks, the next 7 days, balances, and quick add |
+| `/login`                | Sign in                                                                             |
+| `/finance`              | Monthly summary, account balances, latest transactions                              |
+| `/finance/transactions` | Add, edit, delete, and filter transactions                                          |
+| `/finance/planned`      | Expected transactions: record, skip, edit, and delete                               |
+| `/finance/accounts`     | Manage accounts                                                                     |
+| `/finance/categories`   | Manage categories                                                                   |
+| `/tasks`                | Add, edit, complete, and delete tasks                                               |
+| `/calendar`             | Jalali or Gregorian month with events and due tasks                                 |
+| `/reminders`            | Due reminders and those of the next 30 days                                         |
 
 Interface text is in `packages/shared/src/messages/fa.json`, the only file that may contain Persian.
 
 ## Mobile app
 
-The app has the dashboard, the task lists, and forms for a new transaction and a new task. Accounts, categories, and events are managed on the web.
+The app has the dashboard, the task lists, and forms for a new transaction, a new task, and recording a planned transaction. Accounts, categories, events, and planned transactions are managed on the web.
 
 To run it on a phone in the same network:
 

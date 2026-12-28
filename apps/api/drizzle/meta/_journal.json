@@ -50,6 +50,13 @@
       "when": 1798470549461,
       "tag": "0006_add_sign_in",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798493381043,
+      "tag": "0007_add_planned_transactions",
+      "breakpoints": true
     }
   ]
 }

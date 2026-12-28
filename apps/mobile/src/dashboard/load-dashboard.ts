@@ -6,6 +6,7 @@ import {
   today,
 } from "@plms/shared/calendar/jalali";
 import type { EventRange } from "@plms/shared/events/types";
+import { dueSoon, type PlannedTransaction } from "@plms/shared/finance/planned";
 import type { Account, Summary } from "@plms/shared/finance/types";
 import type { ReminderList } from "@plms/shared/reminders/types";
 import type { TaskPage } from "@plms/shared/tasks/types";
@@ -19,9 +20,10 @@ export async function loadDashboard(api: Api) {
   const date = today();
   const tasks = (view: "overdue" | "today") =>
     api.get<TaskPage>("/tasks", { view, today: date, limit: TASK_LIMIT });
-  const [reminders, overdue, dueToday, events, accounts, summary] =
+  const [reminders, planned, overdue, dueToday, events, accounts, summary] =
     await Promise.all([
       api.get<ReminderList>("/reminders", { timeZone: TIME_ZONE }),
+      api.get<PlannedTransaction[]>("/finance/planned"),
       tasks("overdue"),
       tasks("today"),
       api.get<EventRange>("/events", {
@@ -36,10 +38,13 @@ export async function loadDashboard(api: Api) {
   return {
     date,
     dueReminders: reminders.due,
+    planned: dueSoon(planned, date),
     tasks: items,
     hiddenTasks: overdue.total + dueToday.total - items.length,
     events,
     hasAccounts: accounts.length > 0,
+    /** Archived ones too, because a planned transaction can use one. */
+    allAccounts: accounts,
     accounts: accounts.filter((account) => !account.archived),
     summary,
   };

@@ -11,6 +11,7 @@ import {
   DueReminders,
   EventAgenda,
   MonthTotals,
+  PlannedAgenda,
   TaskAgenda,
 } from "@/dashboard/sections";
 import { useSession } from "@/session/session";
@@ -81,6 +82,7 @@ export default function DashboardScreen() {
           </View>
           <ErrorText>{error}</ErrorText>
           <DueReminders data={data} pending={pending} onChange={change} />
+          <PlannedAgenda data={data} />
           <TaskAgenda data={data} pending={pending} onChange={change} />
           <EventAgenda data={data} />
           <Balances data={data} />

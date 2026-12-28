@@ -28,7 +28,7 @@ type OpenDialog =
   | { kind: "edit" | "delete"; transaction: Transaction }
   | null;
 
-const AMOUNT_COLOR = {
+export const AMOUNT_COLOR = {
   income: "text-income",
   expense: "text-expense",
   transfer: "",

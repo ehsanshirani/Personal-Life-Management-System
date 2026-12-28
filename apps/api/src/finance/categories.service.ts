@@ -60,7 +60,7 @@ export class CategoriesService {
         .delete(categories)
         .where(and(eq(categories.ownerId, ownerId), eq(categories.id, id)))
         .returning({ id: categories.id }),
-      'The category has transactions. Archive it instead.',
+      'The category has recorded or planned transactions. Archive it instead.',
     );
     if (removed.length === 0) throw new NotFoundException('Category not found');
   }

@@ -5,6 +5,11 @@ import {
   currency,
   transactionType,
 } from '../db/schema.js';
+import {
+  calendarDate,
+  recurrenceSchema,
+} from '../calendar/recurrence.schema.js';
+import { reminderMinutes } from '../reminders/reminder-rows.js';
 import { clientId, hasChanges, NO_CHANGES } from '../shared/validation.js';
 
 /** Keeps sums of many transactions inside JavaScript's safe integer range. */
@@ -47,39 +52,88 @@ export const updateCategorySchema = z
   .refine(hasChanges, NO_CHANGES);
 export type UpdateCategory = z.infer<typeof updateCategorySchema>;
 
-const commonFields = {
+const entryFields = {
   accountId: z.uuid(),
   amount,
-  occurredOn: z.iso.date(),
-  description: z.string().trim().max(1000).default(''),
-};
-const entryFields = {
-  ...commonFields,
   categoryId: z.uuid().nullable().default(null),
 };
 const transferFields = {
-  ...commonFields,
+  accountId: z.uuid(),
+  amount,
   toAccountId: z.uuid(),
   toAmount: amount.optional(),
 };
 
-export const updateTransactionSchema = z.discriminatedUnion('type', [
-  z.strictObject({ type: z.literal('income'), ...entryFields }),
-  z.strictObject({ type: z.literal('expense'), ...entryFields }),
-  z.strictObject({ type: z.literal('transfer'), ...transferFields }),
-]);
+/** The money side is the same for recorded and for planned transactions. */
+const withMoney = <Fields extends z.ZodRawShape>(fields: Fields) =>
+  z.discriminatedUnion('type', [
+    z.strictObject({ type: z.literal('income'), ...entryFields, ...fields }),
+    z.strictObject({ type: z.literal('expense'), ...entryFields, ...fields }),
+    z.strictObject({
+      type: z.literal('transfer'),
+      ...transferFields,
+      ...fields,
+    }),
+  ]);
+export type MoneyInput = z.infer<
+  ReturnType<typeof withMoney<Record<never, never>>>
+>;
+
+const transactionFields = {
+  occurredOn: z.iso.date(),
+  description: z.string().trim().max(1000).default(''),
+};
+
+export const updateTransactionSchema = withMoney(transactionFields);
 export type TransactionInput = z.infer<typeof updateTransactionSchema>;
 
-export const createTransactionSchema = z.discriminatedUnion('type', [
-  z.strictObject({ type: z.literal('income'), ...clientId, ...entryFields }),
-  z.strictObject({ type: z.literal('expense'), ...clientId, ...entryFields }),
-  z.strictObject({
-    type: z.literal('transfer'),
-    ...clientId,
-    ...transferFields,
-  }),
-]);
+export const createTransactionSchema = withMoney({
+  ...clientId,
+  ...transactionFields,
+});
 export type CreateTransaction = z.infer<typeof createTransactionSchema>;
+
+const plannedFields = {
+  title: z.string().trim().min(1).max(200),
+  startOn: calendarDate,
+  recurrence: recurrenceSchema.nullable().default(null),
+  /** Counted from 00:00 on the due date. */
+  reminders: reminderMinutes.default([]),
+};
+const endsAfterStart = (input: {
+  startOn: string;
+  recurrence: { until: string | null } | null;
+}) => !input.recurrence?.until || input.recurrence.until >= input.startOn;
+const endsAfterStartError = {
+  path: ['recurrence', 'until'],
+  error: 'must not be before startOn',
+};
+
+export const replacePlannedSchema = withMoney(plannedFields).refine(
+  endsAfterStart,
+  endsAfterStartError,
+);
+export type PlannedInput = z.infer<typeof replacePlannedSchema>;
+
+export const createPlannedSchema = withMoney({
+  ...clientId,
+  ...plannedFields,
+}).refine(endsAfterStart, endsAfterStartError);
+export type CreatePlanned = z.infer<typeof createPlannedSchema>;
+
+/** Names the due date, so that a repeated request cannot settle the next one. */
+export const skipPlannedSchema = z.strictObject({ dueOn: z.iso.date() });
+export type SkipPlanned = z.infer<typeof skipPlannedSchema>;
+
+/** What was really paid can differ from the plan. */
+export const recordPlannedSchema = z.strictObject({
+  ...clientId,
+  dueOn: z.iso.date(),
+  occurredOn: z.iso.date(),
+  amount,
+  toAmount: amount.optional(),
+});
+export type RecordPlanned = z.infer<typeof recordPlannedSchema>;
 
 const orderedRange = (range: { from?: string; to?: string }) =>
   !range.from || !range.to || range.from <= range.to;

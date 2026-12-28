@@ -27,9 +27,13 @@ export const minutesOfEvent = sql<
 export const minutesOfTask = sql<
   number[]
 >`array(select r.minutes_before from reminders r where r.task_id = tasks.id order by 1)`;
+export const minutesOfPlanned = sql<
+  number[]
+>`array(select r.minutes_before from reminders r where r.planned_id = planned_transactions.id order by 1)`;
 
-type Source =
-  { ownerId: string; eventId: string } | { ownerId: string; taskId: string };
+type Source = { ownerId: string } & (
+  { eventId: string } | { taskId: string } | { plannedId: string }
+);
 
 /** Keeps the rows that do not change, so that dismissed ones stay dismissed. */
 export async function saveReminders(
@@ -40,7 +44,9 @@ export async function saveReminders(
   const ofSource =
     'eventId' in source
       ? eq(reminders.eventId, source.eventId)
-      : eq(reminders.taskId, source.taskId);
+      : 'taskId' in source
+        ? eq(reminders.taskId, source.taskId)
+        : eq(reminders.plannedId, source.plannedId);
   await db
     .delete(reminders)
     .where(and(ofSource, notInArray(reminders.minutesBefore, minutes)));

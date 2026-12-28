@@ -1,12 +1,15 @@
 import { formatMonth, fromIsoDate } from "@plms/shared/calendar/jalali";
 import { toPersianDigits } from "@plms/shared/digits";
 import { formatDay, formatTime, visibleDay } from "@plms/shared/events/types";
+import { formatPlannedDetails } from "@plms/shared/finance/planned";
+import { currencyOf } from "@plms/shared/finance/transaction-input";
 import messages from "@plms/shared/messages";
 import {
   dismissReminder,
   formatReminderDetails,
 } from "@plms/shared/reminders/types";
 import { toggleTask } from "@plms/shared/tasks/types";
+import { router } from "expo-router";
 import type { PropsWithChildren } from "react";
 import { View } from "react-native";
 import type { Change } from "@/api/client";
@@ -19,6 +22,11 @@ import type { DashboardData } from "./load-dashboard";
 
 const t = messages.dashboard;
 const EVENT_LIMIT = 10;
+const AMOUNT_COLOR = {
+  income: "income",
+  expense: "expense",
+  transfer: "foreground",
+} as const;
 const TOTALS = [
   { key: "income", color: "income" },
   { key: "expense", color: "expense" },
@@ -81,6 +89,57 @@ export function DueReminders({ data, pending, onChange }: ChangeableProps) {
               accessibilityLabel={`${messages.reminders.dismiss}: ${reminder.source.title}`}
               disabled={pending}
               onPress={() => onChange(dismissReminder(reminder))}
+            />
+          </View>
+        ))}
+      </Card>
+    </Section>
+  );
+}
+
+export function PlannedAgenda({ data }: SectionProps) {
+  if (data.planned.length === 0) return null;
+  return (
+    <Section title={t.planned}>
+      <Card>
+        {data.planned.map((planned) => (
+          <View
+            key={planned.id}
+            style={{
+              flexDirection: "row",
+              alignItems: "center",
+              gap: 12,
+              paddingHorizontal: 16,
+              paddingVertical: 12,
+            }}
+          >
+            <View style={{ flex: 1 }}>
+              <Text weight="medium">{planned.title}</Text>
+              <Money
+                amount={planned.amount}
+                currency={currencyOf(data.allAccounts, planned.accountId)}
+                weight="bold"
+                color={AMOUNT_COLOR[planned.type]}
+              />
+              <Text size="small" color="subtle">
+                {planned.nextOn < data.date && (
+                  <Text size="small" weight="medium" color="danger">
+                    {messages.planned.overdue}
+                    {" \u00b7 "}
+                  </Text>
+                )}
+                {formatPlannedDetails(planned, data.allAccounts)}
+              </Text>
+            </View>
+            <Button
+              label={messages.planned.record}
+              accessibilityLabel={`${messages.planned.record}: ${planned.title}`}
+              onPress={() =>
+                router.push({
+                  pathname: "/record/[id]",
+                  params: { id: planned.id },
+                })
+              }
             />
           </View>
         ))}

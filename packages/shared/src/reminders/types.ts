@@ -8,7 +8,7 @@ export interface Reminder {
   minutesBefore: number;
   /** The instant of this reminder, which also identifies it for dismissal. */
   remindAt: string;
-  source: { type: "event" | "task"; id: string; title: string };
+  source: { type: "event" | "task" | "planned"; id: string; title: string };
   startOn: IsoDate;
   endOn: IsoDate;
   startTime: string | null;
@@ -78,6 +78,9 @@ export function formatInstant(instant: string): string {
 export function formatReminderDetails(reminder: Reminder): string {
   const { source, startOn, endOn } = reminder;
   if (source.type === "task") return `${t.taskDue}: ${formatDate(startOn)}`;
+  if (source.type === "planned") {
+    return `${t.plannedDue}: ${formatDate(startOn)}`;
+  }
   const time = formatTime(reminder);
   // An event over several days has its dates in the time text.
   return startOn === endOn ? `${formatDate(startOn)} \u00b7 ${time}` : time;

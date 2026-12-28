@@ -4,6 +4,7 @@ import { NavLinks } from "@/shared/components/nav-links";
 const LINKS = [
   { href: "/finance", label: messages.nav.overview },
   { href: "/finance/transactions", label: messages.nav.transactions },
+  { href: "/finance/planned", label: messages.nav.planned },
   { href: "/finance/accounts", label: messages.nav.accounts },
   { href: "/finance/categories", label: messages.nav.categories },
 ];

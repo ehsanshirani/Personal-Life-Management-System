@@ -1,17 +1,16 @@
 import { today } from "@plms/shared/calendar/jalali";
-import { parseAmount } from "@plms/shared/finance/money";
 import {
   currencyOf,
   needsToAmount,
   readTransaction,
-  type TransactionErrors,
+  toMoneyInput,
+  type MoneyErrors,
   type TransactionInput,
 } from "@plms/shared/finance/transaction-input";
 import {
   TRANSACTION_TYPES,
   type Account,
   type Category,
-  type Currency,
 } from "@plms/shared/finance/types";
 import messages from "@plms/shared/messages";
 import { randomUUID } from "expo-crypto";
@@ -20,7 +19,7 @@ import { useMutation } from "@/api/use-mutation";
 import { DateField } from "@/ui/date-field";
 import { ChoiceField, PickerField, TextField } from "@/ui/fields";
 import { closeForm, FormScreen } from "@/ui/form-screen";
-import { Money } from "./money";
+import { AmountField } from "./amount-field";
 
 const t = messages.transactions;
 
@@ -36,16 +35,11 @@ export function TransactionForm({
   // Chosen once per form, so that submitting again cannot record it twice.
   const [id] = useState(() => randomUUID());
   const [input, setInput] = useState<TransactionInput>(() => ({
-    type: "expense",
-    accountId: accounts.length === 1 ? accounts[0].id : "",
-    toAccountId: "",
-    categoryId: "",
-    amount: "",
-    toAmount: "",
+    ...toMoneyInput(accounts),
     occurredOn: today(),
     description: "",
   }));
-  const [errors, setErrors] = useState<TransactionErrors>({});
+  const [errors, setErrors] = useState<MoneyErrors>({});
   const { mutate, pending, error } = useMutation();
   const change = (part: Partial<TransactionInput>) =>
     setInput((current) => ({ ...current, ...part }));
@@ -143,39 +137,5 @@ export function TransactionForm({
         maxLength={1000}
       />
     </FormScreen>
-  );
-}
-
-interface AmountFieldProps {
-  label: string;
-  currency: Currency;
-  value: string;
-  onChange: (value: string) => void;
-  error?: string;
-}
-
-/** Shows how the typed text was understood, so an extra zero is easy to notice. */
-function AmountField({
-  label,
-  currency,
-  value,
-  onChange,
-  error,
-}: AmountFieldProps) {
-  const amount = parseAmount(value, currency);
-  return (
-    <TextField
-      isLtr
-      inputMode="decimal"
-      label={`${label} (${messages.currency[currency]})`}
-      value={value}
-      onChangeText={onChange}
-      error={error}
-      hint={
-        amount !== null && (
-          <Money amount={amount} currency={currency} color="subtle" />
-        )
-      }
-    />
   );
 }

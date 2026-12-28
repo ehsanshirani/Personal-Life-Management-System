@@ -43,7 +43,7 @@ export class AccountsService {
         .delete(accounts)
         .where(and(eq(accounts.ownerId, ownerId), eq(accounts.id, id)))
         .returning({ id: accounts.id }),
-      'The account has transactions. Archive it instead.',
+      'The account has recorded or planned transactions. Archive it instead.',
     );
     if (removed.length === 0) throw new NotFoundException('Account not found');
   }

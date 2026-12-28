@@ -19,10 +19,13 @@ import { QuickAdd } from "@/modules/dashboard/components/quick-add";
 import { TaskAgenda } from "@/modules/dashboard/components/task-agenda";
 import { getEvents } from "@/modules/events/queries";
 import { AccountBalances } from "@/modules/finance/components/account-balances";
+import { PlannedAgenda } from "@/modules/finance/components/planned-agenda";
+import { dueSoon } from "@plms/shared/finance/planned";
 import { MonthTotals } from "@/modules/finance/components/month-totals";
 import {
   getAccounts,
   getCategories,
+  getPlanned,
   getSummary,
 } from "@/modules/finance/queries";
 import { DueReminders } from "@/modules/reminders/components/due-reminders";
@@ -51,16 +54,26 @@ export default function DashboardPage() {
 async function Dashboard() {
   await io(); // "Today" must be read for each request.
   const date = today();
-  const [reminders, overdue, dueToday, events, accounts, categories, summary] =
-    await Promise.all([
-      getReminders(),
-      getTasks({ view: "overdue", today: date, limit: TASK_LIMIT }),
-      getTasks({ view: "today", today: date, limit: TASK_LIMIT }),
-      getEvents({ from: date, to: addDays(date, EVENT_DAYS - 1) }),
-      getAccounts(),
-      getCategories(),
-      getSummary(monthRange(fromIsoDate(date))),
-    ]);
+  const [
+    reminders,
+    planned,
+    overdue,
+    dueToday,
+    events,
+    accounts,
+    categories,
+    summary,
+  ] = await Promise.all([
+    getReminders(),
+    getPlanned(),
+    getTasks({ view: "overdue", today: date, limit: TASK_LIMIT }),
+    getTasks({ view: "today", today: date, limit: TASK_LIMIT }),
+    getEvents({ from: date, to: addDays(date, EVENT_DAYS - 1) }),
+    getAccounts(),
+    getCategories(),
+    getSummary(monthRange(fromIsoDate(date))),
+  ]);
+  const soon = dueSoon(planned, date);
   const openAccounts = accounts.filter((account) => !account.archived);
   const tasks = [...overdue.items, ...dueToday.items];
   const hiddenTasks = overdue.total + dueToday.total - tasks.length;
@@ -86,6 +99,17 @@ async function Dashboard() {
           link={t.allReminders}
         >
           <DueReminders reminders={reminders.due} />
+        </Section>
+      )}
+
+      {soon.length > 0 && (
+        <Section
+          id="planned"
+          title={t.planned}
+          href="/finance/planned"
+          link={t.allPlanned}
+        >
+          <PlannedAgenda planned={soon} accounts={accounts} today={date} />
         </Section>
       )}
 

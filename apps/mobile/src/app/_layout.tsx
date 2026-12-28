@@ -53,6 +53,7 @@ function Navigator() {
           name="new-transaction"
           options={{ presentation: "modal" }}
         />
+        <Stack.Screen name="record/[id]" options={{ presentation: "modal" }} />
         <Stack.Screen name="new-task" options={{ presentation: "modal" }} />
       </Stack.Protected>
       <Stack.Protected guard={!isSignedIn}>

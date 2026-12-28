@@ -73,6 +73,27 @@ export const transactionType = pgEnum('transaction_type', [
   'transfer',
 ]);
 
+export const recurrenceFrequency = pgEnum('recurrence_frequency', [
+  'daily',
+  'weekly',
+  'monthly',
+  'yearly',
+]);
+export const calendarSystem = pgEnum('calendar_system', [
+  'jalali',
+  'gregorian',
+]);
+
+/** Together a rule, or all empty for something that happens once. */
+const recurrenceColumns = {
+  frequency: recurrenceFrequency(),
+  interval: integer(),
+  /** Decides what "the same day next month" means. */
+  calendar: calendarSystem(),
+  /** The last date of the rule. */
+  until: date({ mode: 'string' }),
+};
+
 /** Money is an integer in the currency's smallest stored unit: rial for IRR, cent for USD and EUR. */
 export const accounts = pgTable(
   'accounts',
@@ -109,6 +130,76 @@ export const categories = pgTable(
   ],
 );
 
+/**
+ * An income, expense, or transfer that is expected once or repeatedly. It
+ * changes no balance until the user records it as a transaction. A repeated
+ * one is a single row: the rule, not its results.
+ */
+export const plannedTransactions = pgTable(
+  'planned_transactions',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    ownerId,
+    title: text().notNull(),
+    type: transactionType().notNull(),
+    accountId: uuid('account_id').notNull(),
+    amount: bigint({ mode: 'number' }).notNull(),
+    toAccountId: uuid('to_account_id'),
+    toAmount: bigint('to_amount', { mode: 'number' }),
+    categoryId: uuid('category_id'),
+    /** The first due date. */
+    startOn: date('start_on', { mode: 'string' }).notNull(),
+    ...recurrenceColumns,
+    /** Every due date up to this one was recorded or skipped. */
+    settledThrough: date('settled_through', { mode: 'string' }),
+    createdAt,
+    updatedAt,
+  },
+  (table) => [
+    foreignKey({
+      name: 'planned_transactions_account_fk',
+      columns: [table.ownerId, table.accountId],
+      foreignColumns: [accounts.ownerId, accounts.id],
+    }),
+    foreignKey({
+      name: 'planned_transactions_to_account_fk',
+      columns: [table.ownerId, table.toAccountId],
+      foreignColumns: [accounts.ownerId, accounts.id],
+    }),
+    foreignKey({
+      name: 'planned_transactions_category_fk',
+      columns: [table.ownerId, table.categoryId],
+      foreignColumns: [categories.ownerId, categories.id],
+    }),
+    check(
+      'planned_transactions_amounts_positive',
+      sql`${table.amount} > 0 and (${table.toAmount} is null or ${table.toAmount} > 0)`,
+    ),
+    check(
+      'planned_transactions_transfer_shape',
+      sql`case when ${table.type} = 'transfer'
+        then ${table.toAccountId} is not null
+          and ${table.toAmount} is not null
+          and ${table.toAccountId} <> ${table.accountId}
+          and ${table.categoryId} is null
+        else ${table.toAccountId} is null and ${table.toAmount} is null
+      end`,
+    ),
+    check(
+      'planned_transactions_recurrence_is_complete',
+      sql`num_nulls(${table.frequency}, ${table.interval}, ${table.calendar}) in (0, 3) and (${table.until} is null or ${table.frequency} is not null)`,
+    ),
+    check(
+      'planned_transactions_recurrence_is_valid',
+      sql`${table.interval} > 0 and ${table.until} >= ${table.startOn}`,
+    ),
+    index().on(table.ownerId),
+    index().on(table.accountId),
+    index().on(table.toAccountId),
+    index().on(table.categoryId),
+  ],
+);
+
 /** A transfer is one row with two account sides, so it can never be half recorded. */
 export const transactions = pgTable(
   'transactions',
@@ -123,6 +214,11 @@ export const transactions = pgTable(
     categoryId: uuid('category_id'),
     occurredOn: date('occurred_on', { mode: 'string' }).notNull(),
     description: text().notNull().default(''),
+    /** The planned transaction and the due date that this one settled. */
+    plannedId: uuid('planned_id').references(() => plannedTransactions.id, {
+      onDelete: 'set null',
+    }),
+    plannedDueOn: date('planned_due_on', { mode: 'string' }),
     createdAt,
     updatedAt,
   },
@@ -160,6 +256,7 @@ export const transactions = pgTable(
     index().on(table.accountId),
     index().on(table.toAccountId),
     index().on(table.categoryId),
+    index().on(table.plannedId),
   ],
 );
 
@@ -197,17 +294,6 @@ export const tasks = pgTable(
   ],
 );
 
-export const recurrenceFrequency = pgEnum('recurrence_frequency', [
-  'daily',
-  'weekly',
-  'monthly',
-  'yearly',
-]);
-export const calendarSystem = pgEnum('calendar_system', [
-  'jalali',
-  'gregorian',
-]);
-
 /**
  * Dates and times are what the clock shows in the event's time zone, so a
  * change of the zone's rules never moves an event. All-day events have no
@@ -225,12 +311,7 @@ export const events = pgTable(
     startTime: time('start_time'),
     endTime: time('end_time'),
     timeZone: text('time_zone'),
-    frequency: recurrenceFrequency(),
-    interval: integer(),
-    /** Decides what "the same day next month" means. */
-    calendar: calendarSystem(),
-    /** The last date on which an occurrence may start. */
-    until: date({ mode: 'string' }),
+    ...recurrenceColumns,
     createdAt,
     updatedAt,
   },
@@ -268,9 +349,12 @@ export const reminders = pgTable(
       onDelete: 'cascade',
     }),
     taskId: uuid('task_id').references(() => tasks.id, { onDelete: 'cascade' }),
+    plannedId: uuid('planned_id').references(() => plannedTransactions.id, {
+      onDelete: 'cascade',
+    }),
     /**
-     * Minutes before the source starts. All-day events and tasks start at
-     * 00:00, so -540 is 09:00 on the day and 900 is 09:00 on the day before.
+     * Minutes before the source starts. Everything without a time starts
+     * at 00:00, so -540 is 09:00 on the day and 900 is 09:00 on the day before.
      */
     minutesBefore: integer('minutes_before').notNull(),
     /** The user has seen every reminder up to this moment. */
@@ -280,10 +364,11 @@ export const reminders = pgTable(
   (table) => [
     check(
       'reminders_one_source',
-      sql`num_nonnulls(${table.eventId}, ${table.taskId}) = 1`,
+      sql`num_nonnulls(${table.eventId}, ${table.taskId}, ${table.plannedId}) = 1`,
     ),
     unique().on(table.eventId, table.minutesBefore),
     unique().on(table.taskId, table.minutesBefore),
+    unique().on(table.plannedId, table.minutesBefore),
     index().on(table.ownerId),
   ],
 );

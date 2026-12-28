@@ -1,5 +1,4 @@
 import {
-  BadRequestException,
   ConflictException,
   Injectable,
   NotFoundException,
@@ -7,7 +6,13 @@ import {
 import { InjectDrizzle } from '@nestjs/drizzle';
 import { and, desc, eq, gte, lte, ne, or, sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import { accounts, categories, transactions } from '../db/schema.js';
+import { addDays } from '../calendar/dates.js';
+import {
+  accounts,
+  categories,
+  plannedTransactions,
+  transactions,
+} from '../db/schema.js';
 import { conflictOnReference } from '../shared/database-errors.js';
 import type {
   CreateTransaction,
@@ -15,10 +20,10 @@ import type {
   SummaryRange,
   TransactionInput,
 } from './finance.schemas.js';
+import { resolveMoney } from './resolve-money.js';
 import { summarize, type SummaryRow } from './summary.js';
-import { resolveToAmount } from './transfer.js';
 
-const publicColumns = {
+export const transactionColumns = {
   id: transactions.id,
   type: transactions.type,
   accountId: transactions.accountId,
@@ -30,7 +35,7 @@ const publicColumns = {
   description: transactions.description,
 };
 
-const REFERENCE_REMOVED = 'The account or category was just deleted';
+export const REFERENCE_REMOVED = 'The account or category was just deleted';
 
 @Injectable()
 export class TransactionsService {
@@ -55,7 +60,7 @@ export class TransactionsService {
 
     const [items, total] = await Promise.all([
       this.db
-        .select(publicColumns)
+        .select(transactionColumns)
         .from(transactions)
         .where(where)
         .orderBy(
@@ -72,7 +77,7 @@ export class TransactionsService {
 
   async findOne(ownerId: string, id: string) {
     const [transaction] = await this.db
-      .select(publicColumns)
+      .select(transactionColumns)
       .from(transactions)
       .where(this.ownedBy(ownerId, id));
     if (!transaction) throw new NotFoundException('Transaction not found');
@@ -86,14 +91,14 @@ export class TransactionsService {
         .insert(transactions)
         .values({ ...values, id, ownerId })
         .onConflictDoNothing({ target: transactions.id })
-        .returning(publicColumns),
+        .returning(transactionColumns),
       REFERENCE_REMOVED,
     );
     if (created) return created;
 
     // The id was used before: a retry of the same request returns the stored row.
     const [existing] = await this.db
-      .select(publicColumns)
+      .select(transactionColumns)
       .from(transactions)
       .where(this.ownedBy(ownerId, id!));
     const isRetry =
@@ -114,21 +119,38 @@ export class TransactionsService {
         .update(transactions)
         .set(values)
         .where(this.ownedBy(ownerId, id))
-        .returning(publicColumns),
+        .returning(transactionColumns),
       REFERENCE_REMOVED,
     );
     if (!updated) throw new NotFoundException('Transaction not found');
     return updated;
   }
 
-  async remove(ownerId: string, id: string): Promise<void> {
-    const removed = await this.db
-      .delete(transactions)
-      .where(this.ownedBy(ownerId, id))
-      .returning({ id: transactions.id });
-    if (removed.length === 0) {
-      throw new NotFoundException('Transaction not found');
-    }
+  remove(ownerId: string, id: string): Promise<void> {
+    return this.db.transaction(async (tx) => {
+      const [removed] = await tx
+        .delete(transactions)
+        .where(this.ownedBy(ownerId, id))
+        .returning({
+          plannedId: transactions.plannedId,
+          dueOn: transactions.plannedDueOn,
+        });
+      if (!removed) throw new NotFoundException('Transaction not found');
+
+      const { plannedId, dueOn } = removed;
+      if (!plannedId || !dueOn) return;
+      // Undoes the latest payment: its due date is open again. An older one
+      // stays settled, because the dates after it already are.
+      await tx
+        .update(plannedTransactions)
+        .set({ settledThrough: addDays(dueOn, -1) })
+        .where(
+          and(
+            eq(plannedTransactions.id, plannedId),
+            eq(plannedTransactions.settledThrough, dueOn),
+          ),
+        );
+    });
   }
 
   /** Transfers are left out: moving money between own accounts is neither income nor expense. */
@@ -165,63 +187,11 @@ export class TransactionsService {
     return and(eq(transactions.ownerId, ownerId), eq(transactions.id, id));
   }
 
-  /** Checks the references and fills every column, so an update leaves nothing stale. */
   private async toValues(ownerId: string, input: TransactionInput) {
-    const common = {
-      type: input.type,
-      accountId: input.accountId,
-      amount: input.amount,
+    return {
+      ...(await resolveMoney(this.db, ownerId, input)),
       occurredOn: input.occurredOn,
       description: input.description,
     };
-    const fromCurrency = await this.accountCurrency(ownerId, input.accountId);
-
-    if (input.type === 'transfer') {
-      if (input.accountId === input.toAccountId) {
-        throw new BadRequestException(
-          'A transfer needs two different accounts',
-        );
-      }
-      const toCurrency = await this.accountCurrency(ownerId, input.toAccountId);
-      return {
-        ...common,
-        toAccountId: input.toAccountId,
-        toAmount: resolveToAmount(input, fromCurrency, toCurrency),
-        categoryId: null,
-      };
-    }
-
-    if (input.categoryId !== null) {
-      const [category] = await this.db
-        .select({ kind: categories.kind })
-        .from(categories)
-        .where(
-          and(
-            eq(categories.ownerId, ownerId),
-            eq(categories.id, input.categoryId),
-          ),
-        );
-      if (!category) throw new BadRequestException('Category not found');
-      if (category.kind !== input.type) {
-        throw new BadRequestException(
-          `An ${input.type} needs an ${input.type} category`,
-        );
-      }
-    }
-    return {
-      ...common,
-      toAccountId: null,
-      toAmount: null,
-      categoryId: input.categoryId,
-    };
-  }
-
-  private async accountCurrency(ownerId: string, id: string) {
-    const [account] = await this.db
-      .select({ currency: accounts.currency })
-      .from(accounts)
-      .where(and(eq(accounts.ownerId, ownerId), eq(accounts.id, id)));
-    if (!account) throw new BadRequestException(`Account ${id} not found`);
-    return account.currency;
   }
 }

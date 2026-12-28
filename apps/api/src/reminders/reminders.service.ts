@@ -7,7 +7,8 @@ import { InjectDrizzle } from '@nestjs/drizzle';
 import { and, eq, inArray, isNotNull, sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { addDays } from '../calendar/dates.js';
-import { events, reminders, tasks } from '../db/schema.js';
+import { datesBetween, recurrenceFromRow } from '../calendar/recurrence.js';
+import { events, plannedTransactions, reminders, tasks } from '../db/schema.js';
 import { fromRow } from '../events/event-row.js';
 import { occurrencesIn, type Occurrence } from '../events/occurrences.js';
 import { MAX_DAYS_BEFORE } from './reminder-rows.js';
@@ -20,7 +21,7 @@ import type { ListReminders } from './reminders.schemas.js';
 
 interface Source {
   reminder: typeof reminders.$inferSelect;
-  source: { type: 'event' | 'task'; id: string; title: string };
+  source: { type: 'event' | 'task' | 'planned'; id: string; title: string };
   occurrences: Occurrence[];
 }
 
@@ -34,6 +35,7 @@ export class RemindersService {
       await Promise.all([
         this.ofEvents(ownerId, now, timeZone),
         this.ofTasks(ownerId),
+        this.ofPlanned(ownerId, now),
       ])
     ).flat();
 
@@ -89,13 +91,7 @@ export class RemindersService {
       .innerJoin(events, eq(events.id, reminders.eventId))
       .where(eq(reminders.ownerId, ownerId));
 
-    // One day more on each side covers every time zone.
-    const today = now.toISOString().slice(0, 10);
-    const range = {
-      from: addDays(today, -WINDOW_IN_DAYS - 2),
-      to: addDays(today, WINDOW_IN_DAYS + MAX_DAYS_BEFORE + 1),
-      timeZone,
-    };
+    const range = { ...datesAround(now), timeZone };
     return rows.map(({ reminder, event }) => ({
       reminder,
       source: { type: 'event', id: event.id, title: event.title },
@@ -119,14 +115,49 @@ export class RemindersService {
     return rows.map(({ reminder, task }) => ({
       reminder,
       source: { type: 'task', id: task.id, title: task.title },
-      occurrences: [
-        {
-          startOn: task.dueOn!,
-          endOn: task.dueOn!,
-          startTime: null,
-          endTime: null,
-        },
-      ],
+      occurrences: [onDay(task.dueOn!)],
     }));
   }
+
+  /** Only for due dates that are neither recorded nor skipped. */
+  private async ofPlanned(ownerId: string, now: Date): Promise<Source[]> {
+    const rows = await this.db
+      .select({ reminder: reminders, planned: plannedTransactions })
+      .from(reminders)
+      .innerJoin(
+        plannedTransactions,
+        eq(plannedTransactions.id, reminders.plannedId),
+      )
+      .where(eq(reminders.ownerId, ownerId));
+
+    const { from, to } = datesAround(now);
+    return rows.map(({ reminder, planned }) => {
+      const { id, title, startOn, settledThrough } = planned;
+      const rule = { startOn, recurrence: recurrenceFromRow(planned) };
+      const open = settledThrough ? addDays(settledThrough, 1) : from;
+      return {
+        reminder,
+        source: { type: 'planned', id, title },
+        occurrences: datesBetween(rule, open > from ? open : from, to).map(
+          onDay,
+        ),
+      };
+    });
+  }
 }
+
+/** Every date whose reminder can be shown now, in any time zone. */
+function datesAround(now: Date) {
+  const today = now.toISOString().slice(0, 10);
+  return {
+    from: addDays(today, -WINDOW_IN_DAYS - 2),
+    to: addDays(today, WINDOW_IN_DAYS + MAX_DAYS_BEFORE + 1),
+  };
+}
+
+const onDay = (date: string): Occurrence => ({
+  startOn: date,
+  endOn: date,
+  startTime: null,
+  endTime: null,
+});
