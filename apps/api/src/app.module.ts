@@ -5,6 +5,7 @@ import { envSchema } from './config/env.js';
 import { DatabaseModule } from './db/database.module.js';
 import { FinanceModule } from './finance/finance.module.js';
 import { HealthModule } from './health/health.module.js';
+import { TasksModule } from './tasks/tasks.module.js';
 
 @Module({
   imports: [
@@ -12,6 +13,7 @@ import { HealthModule } from './health/health.module.js';
     DatabaseModule,
     HealthModule,
     FinanceModule,
+    TasksModule,
   ],
   providers: [{ provide: APP_PIPE, useClass: StandardSchemaValidationPipe }],
 })

@@ -1,7 +1,11 @@
 "use client";
 
 import messages from "@/messages/fa.json";
-import { control } from "@/shared/components/styles";
+import {
+  control,
+  quietButton,
+  secondaryButton,
+} from "@/shared/components/styles";
 import { toPersianDigits } from "@/shared/digits";
 import {
   daysInMonth,
@@ -80,5 +84,49 @@ export function JalaliDateField({
         </select>
       </div>
     </fieldset>
+  );
+}
+
+interface OptionalJalaliDateFieldProps {
+  label: string;
+  value: IsoDate | null;
+  /** The date to start from when the user adds one. */
+  initial: IsoDate;
+  onChange: (value: IsoDate | null) => void;
+}
+
+export function OptionalJalaliDateField({
+  label,
+  value,
+  initial,
+  onChange,
+}: OptionalJalaliDateFieldProps) {
+  if (value === null) {
+    return (
+      <div className="flex items-center justify-between gap-4">
+        <span className="text-sm font-medium">{label}</span>
+        <button
+          type="button"
+          className={secondaryButton}
+          aria-label={`${messages.calendar.setDate}: ${label}`}
+          onClick={() => onChange(initial)}
+        >
+          {messages.calendar.setDate}
+        </button>
+      </div>
+    );
+  }
+  return (
+    <div>
+      <JalaliDateField label={label} value={value} onChange={onChange} />
+      <button
+        type="button"
+        className={quietButton}
+        aria-label={`${messages.calendar.clearDate}: ${label}`}
+        onClick={() => onChange(null)}
+      >
+        {messages.calendar.clearDate}
+      </button>
+    </div>
   );
 }

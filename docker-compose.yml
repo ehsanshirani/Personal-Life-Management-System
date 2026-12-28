@@ -3,6 +3,7 @@ name: plms
 services:
   postgres:
     image: postgres:18-alpine
+    restart: unless-stopped
     environment:
       POSTGRES_USER: plms
       POSTGRES_PASSWORD: plms_dev

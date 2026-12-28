@@ -16,7 +16,8 @@ import {
   transactionsHref,
 } from "@/modules/finance/transaction-filter";
 import { PageFrame } from "@/shared/components/page-frame";
-import { quietButton, secondaryButton } from "@/shared/components/styles";
+import { Pagination } from "@/shared/components/pagination";
+import { quietButton } from "@/shared/components/styles";
 import { toPersianDigits } from "@/shared/digits";
 
 const t = messages.transactions;
@@ -55,7 +56,6 @@ async function Transactions({
       offset: (filter.page - 1) * PAGE_SIZE,
     }),
   ]);
-  const pageCount = Math.max(1, Math.ceil(transactions.total / PAGE_SIZE));
 
   return (
     <div className="flex flex-col gap-6">
@@ -105,32 +105,12 @@ async function Transactions({
         categories={categories}
         today={date}
       />
-      {(pageCount > 1 || filter.page > 1) && (
-        <div className="flex items-center justify-center gap-4">
-          {filter.page > 1 && (
-            <Link
-              href={transactionsHref({
-                ...filter,
-                page: Math.min(filter.page - 1, pageCount),
-              })}
-              className={secondaryButton}
-            >
-              {t.previousPage}
-            </Link>
-          )}
-          <span>
-            {t.page} {toPersianDigits(filter.page)}
-          </span>
-          {filter.page < pageCount && (
-            <Link
-              href={transactionsHref({ ...filter, page: filter.page + 1 })}
-              className={secondaryButton}
-            >
-              {t.nextPage}
-            </Link>
-          )}
-        </div>
-      )}
+      <Pagination
+        page={filter.page}
+        pageSize={PAGE_SIZE}
+        total={transactions.total}
+        href={(page) => transactionsHref({ ...filter, page })}
+      />
     </div>
   );
 }

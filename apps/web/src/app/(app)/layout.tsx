@@ -1,7 +1,13 @@
+import type { ReactNode } from "react";
 import messages from "@/messages/fa.json";
-import { FinanceNav } from "./finance-nav";
+import { NavLinks } from "@/shared/components/nav-links";
 
-export default function FinanceLayout({ children }: LayoutProps<"/finance">) {
+const LINKS = [
+  { href: "/finance", label: messages.nav.finance },
+  { href: "/tasks", label: messages.nav.tasks },
+];
+
+export default function AppLayout({ children }: { children: ReactNode }) {
   return (
     <>
       <a
@@ -13,7 +19,7 @@ export default function FinanceLayout({ children }: LayoutProps<"/finance">) {
       <header className="border-b border-border bg-surface">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-6 gap-y-1 px-4 py-2">
           <p className="font-bold">{messages.app.name}</p>
-          <FinanceNav />
+          <NavLinks matchNested label={messages.nav.main} links={LINKS} />
         </div>
       </header>
       <main id="content" className="mx-auto w-full max-w-5xl px-4 py-8">

@@ -9,7 +9,7 @@ interface ErrorProps {
   retry: () => void;
 }
 
-export default function FinanceError({ error, retry }: ErrorProps) {
+export default function AppError({ error, retry }: ErrorProps) {
   useEffect(() => {
     console.error(error);
   }, [error]);

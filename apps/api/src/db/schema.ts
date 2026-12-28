@@ -130,3 +130,37 @@ export const transactions = pgTable(
     index().on(table.categoryId),
   ],
 );
+
+export const taskStatus = pgEnum('task_status', [
+  'todo',
+  'in_progress',
+  'done',
+  'canceled',
+]);
+/** Declared from low to high, because PostgreSQL sorts an enum in this order. */
+export const taskPriority = pgEnum('task_priority', ['low', 'normal', 'high']);
+
+export const tasks = pgTable(
+  'tasks',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    ownerId,
+    title: text().notNull(),
+    description: text().notNull().default(''),
+    status: taskStatus().notNull().default('todo'),
+    priority: taskPriority().notNull().default('normal'),
+    startOn: date('start_on', { mode: 'string' }),
+    dueOn: date('due_on', { mode: 'string' }),
+    completedAt: timestamp('completed_at', { withTimezone: true }),
+    createdAt,
+    updatedAt,
+  },
+  (table) => [
+    check('tasks_dates_ordered', sql`${table.startOn} <= ${table.dueOn}`),
+    check(
+      'tasks_completed_at_matches_status',
+      sql`(${table.status} = 'done') = (${table.completedAt} is not null)`,
+    ),
+    index().on(table.ownerId, table.status, table.dueOn),
+  ],
+);

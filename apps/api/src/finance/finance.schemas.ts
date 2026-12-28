@@ -5,12 +5,10 @@ import {
   currency,
   transactionType,
 } from '../db/schema.js';
+import { clientId, hasChanges, NO_CHANGES } from '../shared/validation.js';
 
 /** Keeps sums of many transactions inside JavaScript's safe integer range. */
 export const MAX_AMOUNT = 10_000_000_000_000;
-
-const hasChanges = (input: object) => Object.keys(input).length > 0;
-const NO_CHANGES = 'must change at least one field';
 
 const name = z.string().trim().min(1).max(100);
 const amount = z.int().min(1).max(MAX_AMOUNT);
@@ -71,9 +69,6 @@ export const updateTransactionSchema = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('transfer'), ...transferFields }),
 ]);
 export type TransactionInput = z.infer<typeof updateTransactionSchema>;
-
-/** Clients may choose the id, so that retrying a request cannot record it twice. */
-const clientId = { id: z.uuid().optional() };
 
 export const createTransactionSchema = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('income'), ...clientId, ...entryFields }),

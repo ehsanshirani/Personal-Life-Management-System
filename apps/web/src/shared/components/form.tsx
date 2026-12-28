@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, type FormEvent, type ReactNode } from "react";
+import { useId, type ChangeEvent, type FormEvent, type ReactNode } from "react";
 import messages from "@/messages/fa.json";
 import { FormError } from "./dialog";
 import { control, primaryButton, secondaryButton } from "./styles";
@@ -94,6 +94,7 @@ interface TextFieldProps extends FieldProps {
   value: string;
   onChange: (value: string) => void;
   numeric?: boolean;
+  multiline?: boolean;
   maxLength?: number;
 }
 
@@ -101,24 +102,33 @@ export function TextField({
   value,
   onChange,
   numeric,
+  multiline,
   maxLength,
   ...field
 }: TextFieldProps) {
   const { id, noteId, aria } = useField(field);
+  const props = {
+    id,
+    ...aria,
+    value,
+    maxLength,
+    onChange: (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
+      onChange(event.target.value),
+  };
   return (
     <FieldFrame id={id} noteId={noteId} {...field}>
-      <input
-        id={id}
-        {...aria}
-        type="text"
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        inputMode={numeric ? "decimal" : undefined}
-        dir={numeric ? "ltr" : undefined}
-        maxLength={maxLength}
-        autoComplete="off"
-        className={control}
-      />
+      {multiline ? (
+        <textarea {...props} rows={3} className={`${control} py-2`} />
+      ) : (
+        <input
+          {...props}
+          type="text"
+          inputMode={numeric ? "decimal" : undefined}
+          dir={numeric ? "ltr" : undefined}
+          autoComplete="off"
+          className={control}
+        />
+      )}
     </FieldFrame>
   );
 }

@@ -37,14 +37,14 @@ npm run dev:mobile
 
 ## Configuration
 
-| App    | Variable              | Default                                                      |
-| ------ | --------------------- | ------------------------------------------------------------ |
-| api    | `HOST`                | `127.0.0.1`, because the API has no authentication yet       |
-| api    | `PORT`                | `4000`                                                       |
-| api    | `CORS_ORIGINS`        | `http://localhost:3100` (comma-separated)                    |
-| api    | `DATABASE_URL`        | required, see `apps/api/.env.example`                        |
-| web    | `API_URL`             | `http://localhost:4000`                                      |
-| mobile | `EXPO_PUBLIC_API_URL` | `http://localhost:4000` (`http://10.0.2.2:4000` on Android)  |
+| App    | Variable              | Default                                                     |
+| ------ | --------------------- | ----------------------------------------------------------- |
+| api    | `HOST`                | `127.0.0.1`, because the API has no authentication yet      |
+| api    | `PORT`                | `4000`                                                      |
+| api    | `CORS_ORIGINS`        | `http://localhost:3100` (comma-separated)                   |
+| api    | `DATABASE_URL`        | required, see `apps/api/.env.example`                       |
+| web    | `API_URL`             | `http://localhost:4000`                                     |
+| mobile | `EXPO_PUBLIC_API_URL` | `http://localhost:4000` (`http://10.0.2.2:4000` on Android) |
 
 For web and mobile, copy the app's `.env.example` to `.env.local`. On a physical device, set `EXPO_PUBLIC_API_URL` to your computer's LAN address and `HOST=0.0.0.0` for the API. Anyone on that network can then read and change your data, so use it only on a network you trust. The API reads `apps/api/.env`; variables already set in the environment win.
 
@@ -59,6 +59,19 @@ For web and mobile, copy the app's `.env.example` to `.env.local`. On a physical
 
 Amounts are integers: rials for `IRR`, cents for `USD` and `EUR`. Clients show `IRR` in tomans (1 toman = 10 rials). See [ADR 0003](docs/decisions/0003-money-and-transactions.md).
 
+## Tasks API
+
+`/tasks` lists, creates, edits, and deletes tasks. The list needs `today=YYYY-MM-DD`, the date where the user is, and takes a `view`:
+
+| View       | Open tasks                                                        |
+| ---------- | ----------------------------------------------------------------- |
+| `open`     | All of them, including tasks without a date                       |
+| `overdue`  | The due date has passed                                           |
+| `today`    | Due today, or already started and not overdue                     |
+| `upcoming` | Starting after today, or without a start date and due after today |
+
+`done` and `canceled` list the closed tasks. The first four sort by date, then priority. Dates are Gregorian and have no time zone.
+
 ## Web pages
 
 | Page                    | Purpose                                                |
@@ -67,6 +80,7 @@ Amounts are integers: rials for `IRR`, cents for `USD` and `EUR`. Clients show `
 | `/finance/transactions` | Add, edit, delete, and filter transactions             |
 | `/finance/accounts`     | Manage accounts                                        |
 | `/finance/categories`   | Manage categories                                      |
+| `/tasks`                | Add, edit, complete, and delete tasks                  |
 
 Interface text is in `apps/web/src/messages/fa.json`, the only file that may contain Persian.
 

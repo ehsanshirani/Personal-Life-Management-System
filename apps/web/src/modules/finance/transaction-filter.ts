@@ -1,3 +1,4 @@
+import { parsePage } from "@/shared/parse-page";
 import { TRANSACTION_TYPES, type TransactionType } from "./types";
 import {
   monthKey,
@@ -32,7 +33,6 @@ export function parseTransactionFilter(
     const value = read(key);
     return value && UUID.test(value) ? value : undefined;
   };
-  const page = Number(read("page"));
 
   return {
     month:
@@ -42,7 +42,7 @@ export function parseTransactionFilter(
     type: TRANSACTION_TYPES.find((type) => type === read("type")),
     accountId: readId("accountId"),
     categoryId: readId("categoryId"),
-    page: Number.isSafeInteger(page) && page > 0 && page < 100_000 ? page : 1,
+    page: parsePage(read("page")),
   };
 }
 
