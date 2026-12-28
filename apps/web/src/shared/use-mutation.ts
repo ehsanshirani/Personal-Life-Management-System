@@ -4,6 +4,9 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import messages from "@/messages/fa.json";
 
+/** Sent on window after a successful change. */
+export const DATA_CHANGED = "plms:data-changed";
+
 interface Mutation {
   method: "POST" | "PUT" | "PATCH" | "DELETE";
   /** Path below the API root, such as /finance/accounts. */
@@ -48,6 +51,7 @@ export function useMutation() {
         return false;
       }
       router.refresh();
+      window.dispatchEvent(new Event(DATA_CHANGED));
       return true;
     } catch {
       setError(messages.errors.network);

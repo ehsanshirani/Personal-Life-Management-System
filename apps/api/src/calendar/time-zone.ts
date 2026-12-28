@@ -41,7 +41,10 @@ const wallClock = (instant: number, timeZone: string) =>
  * When clocks change, a time that happens twice means the first one, and a
  * time that is skipped moves forward by the skipped duration.
  */
-function toInstant({ date, time }: LocalDateTime, timeZone: string): number {
+export function toInstant(
+  { date, time }: LocalDateTime,
+  timeZone: string,
+): number {
   const wall = Date.parse(`${date}T${time}:00Z`);
   const [before, after] = [wall - DAY, wall + DAY].map(
     (instant) => wall - (wallClock(instant, timeZone) - instant),

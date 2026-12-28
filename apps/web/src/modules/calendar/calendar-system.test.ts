@@ -5,6 +5,7 @@ import {
   daysBetween,
   fromIsoDate,
   monthGrid,
+  parseIsoDate,
   parseMonthKey,
   weekdayOf,
 } from "./calendar-system";
@@ -58,6 +59,22 @@ describe("dates", () => {
   it("counts days over a year", () => {
     expect(addDays("2026-12-31", 1)).toBe("2027-01-01");
     expect(daysBetween("2026-12-28", "2027-01-02")).toBe(5);
+  });
+});
+
+describe("parseIsoDate", () => {
+  it("accepts only real days of supported years", () => {
+    expect(parseIsoDate("2028-02-29")).toBe("2028-02-29");
+    for (const value of [
+      undefined,
+      "",
+      "2026-02-30",
+      "2026-13-01",
+      "0001-01-01",
+      "2026-1-1",
+    ]) {
+      expect(parseIsoDate(value)).toBeNull();
+    }
   });
 });
 

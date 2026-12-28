@@ -1,7 +1,8 @@
 import { z } from 'zod';
 import { daysBetween } from '../calendar/dates.js';
-import { isTimeZone } from '../calendar/time-zone.js';
+import { timeZone } from '../calendar/time-zone.schema.js';
 import { calendarSystem, recurrenceFrequency } from '../db/schema.js';
+import { reminderMinutes } from '../reminders/reminder-rows.js';
 import { clientId } from '../shared/validation.js';
 
 const MAX_DAYS = 366;
@@ -13,7 +14,6 @@ const date = z.iso
     message: 'must be between 1900 and 2199',
   });
 const clock = z.iso.time({ precision: -1 });
-const timeZone = z.string().max(64).refine(isTimeZone, 'unknown time zone');
 
 const eventFields = z.strictObject({
   title: z.string().trim().min(1).max(200),
@@ -34,6 +34,7 @@ const eventFields = z.strictObject({
     })
     .nullable()
     .default(null),
+  reminders: reminderMinutes.default([]),
 });
 export type EventFields = z.infer<typeof eventFields>;
 
@@ -46,6 +47,9 @@ function checkOrder(event: EventFields, context: z.RefinementCtx) {
   if (days >= MAX_DAYS) fail(['endOn'], 'the event is too long');
   if (days === 0 && event.time && event.time.end < event.time.start) {
     fail(['time', 'end'], 'must not be before start');
+  }
+  if (event.time && event.reminders.some((minutes) => minutes < 0)) {
+    fail(['reminders'], 'must not be after the start of a timed event');
   }
   const until = event.recurrence?.until;
   if (until && until < event.startOn) {

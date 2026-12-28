@@ -13,6 +13,7 @@ import {
   JalaliDateField,
   OptionalJalaliDateField,
 } from "@/modules/calendar/jalali-date-field";
+import { ReminderField } from "@/modules/reminders/components/reminder-field";
 import { Dialog } from "@/shared/components/dialog";
 import {
   CheckboxField,
@@ -59,6 +60,13 @@ export function EventForm({ event, day, system, onClose }: EventFormProps) {
   const [interval, setInterval] = useState(rule?.interval ?? 1);
   const [calendar, setCalendar] = useState(rule?.calendar ?? system);
   const [until, setUntil] = useState(rule?.until ?? null);
+  // Kept apart, because the same number means something else for each kind.
+  const [allDayReminders, setAllDayReminders] = useState(
+    event && !event.time ? event.reminders : [],
+  );
+  const [timedReminders, setTimedReminders] = useState(
+    event?.time ? event.reminders : [],
+  );
   const [submitted, setSubmitted] = useState(false);
   const { mutate, pending, error } = useMutation();
 
@@ -102,6 +110,7 @@ export function EventForm({ event, day, system, onClose }: EventFormProps) {
       time: allDay ? null : { start: startTime, end: endTime, zone },
       recurrence:
         frequency === "none" ? null : { frequency, interval, calendar, until },
+      reminders: allDay ? allDayReminders : timedReminders,
     };
     const saved = event
       ? await mutate({ method: "PUT", path: `/events/${event.id}`, body })
@@ -207,6 +216,11 @@ export function EventForm({ event, day, system, onClose }: EventFormProps) {
             </p>
           </>
         )}
+        <ReminderField
+          allDay={allDay}
+          value={allDay ? allDayReminders : timedReminders}
+          onChange={allDay ? setAllDayReminders : setTimedReminders}
+        />
         <TextField
           multiline
           label={t.description}

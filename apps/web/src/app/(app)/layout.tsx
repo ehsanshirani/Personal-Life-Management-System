@@ -1,11 +1,17 @@
 import type { ReactNode } from "react";
 import messages from "@/messages/fa.json";
+import { ReminderBadge } from "@/modules/reminders/components/reminder-badge";
 import { NavLinks } from "@/shared/components/nav-links";
 
 const LINKS = [
   { href: "/finance", label: messages.nav.finance },
   { href: "/tasks", label: messages.nav.tasks },
   { href: "/calendar", label: messages.nav.calendar },
+  {
+    href: "/reminders",
+    label: messages.nav.reminders,
+    badge: <ReminderBadge />,
+  },
 ];
 
 export default function AppLayout({ children }: { children: ReactNode }) {

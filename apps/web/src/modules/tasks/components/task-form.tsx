@@ -4,6 +4,7 @@ import { useState } from "react";
 import messages from "@/messages/fa.json";
 import type { IsoDate } from "@/modules/calendar/jalali";
 import { OptionalJalaliDateField } from "@/modules/calendar/jalali-date-field";
+import { ReminderField } from "@/modules/reminders/components/reminder-field";
 import { Dialog } from "@/shared/components/dialog";
 import { Form, SelectField, TextField } from "@/shared/components/form";
 import { useMutation } from "@/shared/use-mutation";
@@ -41,6 +42,7 @@ export function TaskForm({
   );
   const [startOn, setStartOn] = useState(task?.startOn ?? null);
   const [dueOn, setDueOn] = useState(task ? task.dueOn : defaultDueOn);
+  const [reminders, setReminders] = useState(task?.reminders ?? []);
   const [titleError, setTitleError] = useState<string>();
   const { mutate, pending, error } = useMutation();
   const datesReversed = startOn !== null && dueOn !== null && startOn > dueOn;
@@ -49,7 +51,16 @@ export function TaskForm({
     setTitleError(title.trim() ? undefined : messages.errors.required);
     if (!title.trim() || datesReversed) return;
 
-    const body = { title, description, status, priority, startOn, dueOn };
+    const body = {
+      title,
+      description,
+      status,
+      priority,
+      startOn,
+      dueOn,
+      // They count from the due date, so without one there is nothing to keep.
+      reminders: dueOn === null ? [] : reminders,
+    };
     const saved = task
       ? await mutate({ method: "PATCH", path: `/tasks/${task.id}`, body })
       : await mutate({
@@ -111,6 +122,9 @@ export function TaskForm({
             }))}
           />
         </div>
+        {dueOn !== null && (
+          <ReminderField allDay value={reminders} onChange={setReminders} />
+        )}
         <TextField
           multiline
           label={t.description}

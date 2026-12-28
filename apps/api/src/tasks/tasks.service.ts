@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'node:util';
 import {
   ConflictException,
   Injectable,
@@ -21,6 +22,7 @@ import {
 } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { tasks } from '../db/schema.js';
+import { minutesOfTask, saveReminders } from '../reminders/reminder-rows.js';
 import { badRequestOnCheck } from '../shared/database-errors.js';
 import type { CreateTask, ListTasks, UpdateTask } from './tasks.schemas.js';
 
@@ -33,6 +35,7 @@ const publicColumns = {
   startOn: tasks.startOn,
   dueOn: tasks.dueOn,
   completedAt: tasks.completedAt,
+  reminders: minutesOfTask,
 };
 
 const DATES_REVERSED = 'startOn must not be after dueOn';
@@ -62,64 +65,71 @@ export class TasksService {
   }
 
   async findOne(ownerId: string, id: string) {
-    const [task] = await this.db
-      .select(publicColumns)
-      .from(tasks)
-      .where(this.ownedBy(ownerId, id));
+    const task = await this.read(this.db, ownerId, id);
     if (!task) throw new NotFoundException('Task not found');
     return task;
   }
 
-  async create(ownerId: string, { id, ...input }: CreateTask) {
-    const [created] = await badRequestOnCheck(
-      this.db
-        .insert(tasks)
-        .values({
-          ...input,
-          id,
-          ownerId,
-          completedAt: input.status === 'done' ? sql`now()` : null,
-        })
-        .onConflictDoNothing({ target: tasks.id })
-        .returning(publicColumns),
-      DATES_REVERSED,
-    );
-    if (created) return created;
-
-    // The id was used before: a retry of the same request returns the stored row.
-    const [existing] = await this.db
-      .select(publicColumns)
-      .from(tasks)
-      .where(this.ownedBy(ownerId, id!));
-    const isRetry =
-      existing !== undefined &&
-      Object.entries(input).every(
-        ([key, value]) => existing[key as keyof typeof input] === value,
+  create(ownerId: string, { id, ...fields }: CreateTask) {
+    const { reminders, ...input } = fields;
+    return this.db.transaction(async (tx) => {
+      const [created] = await badRequestOnCheck(
+        tx
+          .insert(tasks)
+          .values({
+            ...input,
+            id,
+            ownerId,
+            completedAt: input.status === 'done' ? sql`now()` : null,
+          })
+          .onConflictDoNothing({ target: tasks.id })
+          .returning({ id: tasks.id }),
+        DATES_REVERSED,
       );
-    if (!isRetry) throw new ConflictException('A different task has this id');
-    return existing;
+      if (created) {
+        await saveReminders(tx, { ownerId, taskId: created.id }, reminders);
+        return this.read(tx, ownerId, created.id);
+      }
+
+      // The id was used before: a retry of the same request returns the stored task.
+      const existing = await this.read(tx, ownerId, id!);
+      const isRetry =
+        existing !== undefined &&
+        Object.entries(fields).every(([key, value]) =>
+          isDeepStrictEqual(existing[key as keyof typeof fields], value),
+        );
+      if (!isRetry) throw new ConflictException('A different task has this id');
+      return existing;
+    });
   }
 
-  async update(ownerId: string, id: string, input: UpdateTask) {
-    const [updated] = await badRequestOnCheck(
-      this.db
-        .update(tasks)
-        .set({
-          ...input,
-          ...(input.status && {
-            // Saving a finished task again keeps the time it was finished.
-            completedAt:
-              input.status === 'done'
-                ? sql`coalesce(${tasks.completedAt}, now())`
-                : null,
-          }),
-        })
-        .where(this.ownedBy(ownerId, id))
-        .returning(publicColumns),
-      DATES_REVERSED,
-    );
-    if (!updated) throw new NotFoundException('Task not found');
-    return updated;
+  update(ownerId: string, id: string, { reminders, ...input }: UpdateTask) {
+    return this.db.transaction(async (tx) => {
+      const updated = await badRequestOnCheck(
+        tx
+          .update(tasks)
+          .set({
+            ...input,
+            // Set here too, because reminders alone change no column.
+            updatedAt: new Date(),
+            ...(input.status && {
+              // Saving a finished task again keeps the time it was finished.
+              completedAt:
+                input.status === 'done'
+                  ? sql`coalesce(${tasks.completedAt}, now())`
+                  : null,
+            }),
+          })
+          .where(this.ownedBy(ownerId, id))
+          .returning({ id: tasks.id }),
+        DATES_REVERSED,
+      );
+      if (updated.length === 0) throw new NotFoundException('Task not found');
+      if (reminders) {
+        await saveReminders(tx, { ownerId, taskId: id }, reminders);
+      }
+      return this.read(tx, ownerId, id);
+    });
   }
 
   async remove(ownerId: string, id: string): Promise<void> {
@@ -128,6 +138,18 @@ export class TasksService {
       .where(this.ownedBy(ownerId, id))
       .returning({ id: tasks.id });
     if (removed.length === 0) throw new NotFoundException('Task not found');
+  }
+
+  private async read(
+    db: Pick<NodePgDatabase, 'select'>,
+    ownerId: string,
+    id: string,
+  ) {
+    const [task] = await db
+      .select(publicColumns)
+      .from(tasks)
+      .where(this.ownedBy(ownerId, id));
+    return task;
   }
 
   private ownedBy(ownerId: string, id: string) {

@@ -8,6 +8,7 @@ One place to manage your time, money, and life.
 - [ADR 0003: Money and transactions](docs/decisions/0003-money-and-transactions.md)
 - [ADR 0004: Persian web interface](docs/decisions/0004-persian-web-interface.md)
 - [ADR 0005: Calendar and events](docs/decisions/0005-calendar-and-events.md)
+- [ADR 0006: Reminders](docs/decisions/0006-reminders.md)
 
 ## Structure
 
@@ -77,6 +78,12 @@ Amounts are integers: rials for `IRR`, cents for `USD` and `EUR`. Clients show `
 
 `/events` creates, replaces (`PUT`), and deletes events. The list needs `from`, `to` (at most one year), and `timeZone`, the zone where the user is. It returns the `occurrences` in that range, in that zone, and the `events` they belong to. See [ADR 0005](docs/decisions/0005-calendar-and-events.md).
 
+## Reminders API
+
+Events and tasks have a `reminders` list: minutes before the start, up to 10 values. All-day events and tasks start at 00:00, so `-540` means 09:00 on the day and `900` means 09:00 on the day before. A task needs a due date for its reminders to come.
+
+`GET /reminders?timeZone=...` returns the reminders that are `due` and the `upcoming` ones of the next 30 days. `POST /reminders/:id/dismiss` with `through`, the `remindAt` that the user has seen, removes a due reminder. See [ADR 0006](docs/decisions/0006-reminders.md).
+
 ## Web pages
 
 | Page                    | Purpose                                                |
@@ -87,6 +94,7 @@ Amounts are integers: rials for `IRR`, cents for `USD` and `EUR`. Clients show `
 | `/finance/categories`   | Manage categories                                      |
 | `/tasks`                | Add, edit, complete, and delete tasks                  |
 | `/calendar`             | Jalali or Gregorian month with events and due tasks    |
+| `/reminders`            | Due reminders and those of the next 30 days            |
 
 Interface text is in `apps/web/src/messages/fa.json`, the only file that may contain Persian.
 

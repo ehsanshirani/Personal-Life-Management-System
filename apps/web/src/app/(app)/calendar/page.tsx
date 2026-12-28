@@ -6,6 +6,7 @@ import {
   CALENDAR_SYSTEMS,
   fromIsoDate,
   monthGrid,
+  parseIsoDate,
   parseMonthKey,
   type CalendarMonth,
   type CalendarSystem,
@@ -46,11 +47,14 @@ async function Calendar({
   const date = today();
   const system =
     CALENDAR_SYSTEMS.find((item) => item === params.system) ?? "jalali";
-  const month =
-    parseMonthKey(
-      typeof params.month === "string" ? params.month : undefined,
-      system,
-    ) ?? fromIsoDate(date, system);
+  const read = (name: string) => {
+    const value = params[name];
+    return typeof value === "string" ? value : undefined;
+  };
+  const day = parseIsoDate(read("day"));
+  const month = day
+    ? fromIsoDate(day, system)
+    : (parseMonthKey(read("month"), system) ?? fromIsoDate(date, system));
   const days = monthGrid(month, system);
   const [from, to] = [days[0], days[days.length - 1]];
   const [{ events, occurrences }, tasks] = await Promise.all([
@@ -99,7 +103,7 @@ async function Calendar({
         </nav>
       </div>
       <CalendarView
-        key={`${system} ${monthKey(month)}`}
+        key={`${system} ${monthKey(month)} ${day}`}
         days={days}
         month={{ year: month.year, month: month.month }}
         system={system}
@@ -107,6 +111,7 @@ async function Calendar({
         occurrences={occurrences}
         tasks={tasks.items}
         today={date}
+        initialDay={day ?? undefined}
       />
     </div>
   );

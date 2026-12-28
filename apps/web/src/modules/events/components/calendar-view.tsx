@@ -37,6 +37,8 @@ interface CalendarViewProps extends EventRange {
   system: CalendarSystem;
   tasks: Task[];
   today: IsoDate;
+  /** The day to open with. By default today, or the first of the month. */
+  initialDay?: IsoDate;
 }
 
 export function CalendarView({
@@ -47,11 +49,16 @@ export function CalendarView({
   occurrences,
   tasks,
   today,
+  initialDay,
 }: CalendarViewProps) {
   const isInMonth = (day: IsoDate) =>
     fromIsoDate(day, system).month === month.month;
-  const [selected, setSelected] = useState(() =>
-    days.includes(today) && isInMonth(today) ? today : days.find(isInMonth)!,
+  const [selected, setSelected] = useState(
+    () =>
+      initialDay ??
+      (days.includes(today) && isInMonth(today)
+        ? today
+        : days.find(isInMonth)!),
   );
   const [dialog, setDialog] = useState<OpenDialog>(null);
   const close = () => setDialog(null);

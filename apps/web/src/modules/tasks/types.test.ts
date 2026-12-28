@@ -11,6 +11,7 @@ const task = (overrides: Partial<Task>): Task => ({
   startOn: null,
   dueOn: "2026-12-27",
   completedAt: null,
+  reminders: [],
   ...overrides,
 });
 

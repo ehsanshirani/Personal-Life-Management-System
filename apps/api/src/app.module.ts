@@ -6,6 +6,7 @@ import { DatabaseModule } from './db/database.module.js';
 import { EventsModule } from './events/events.module.js';
 import { FinanceModule } from './finance/finance.module.js';
 import { HealthModule } from './health/health.module.js';
+import { RemindersModule } from './reminders/reminders.module.js';
 import { TasksModule } from './tasks/tasks.module.js';
 
 @Module({
@@ -16,6 +17,7 @@ import { TasksModule } from './tasks/tasks.module.js';
     FinanceModule,
     TasksModule,
     EventsModule,
+    RemindersModule,
   ],
   providers: [{ provide: APP_PIPE, useClass: StandardSchemaValidationPipe }],
 })

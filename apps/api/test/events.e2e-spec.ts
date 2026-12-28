@@ -59,6 +59,7 @@ describe('Events (e2e)', () => {
       endOn: DAY,
       time,
       recurrence: { ...monthly, interval: 2, until: '2027-12-28' },
+      reminders: [0, 1440],
     };
     await http().post('/events').send(body).expect(201, body);
     await http().get(`/events/${body.id}`).expect(200, body);
@@ -123,6 +124,7 @@ describe('Events (e2e)', () => {
       description: '',
       time: null,
       recurrence: null,
+      reminders: [],
     });
     await http().put(`/events/${randomUUID()}`).send(body).expect(404);
   });
@@ -150,6 +152,8 @@ describe('Events (e2e)', () => {
     ['a time without a zone', { time: { start: '09:00', end: '10:00' } }],
     ['an unsupported year', { startOn: '0001-01-01' }],
     ['an event over a year long', { endOn: '2028-12-28' }],
+    ['a reminder after a timed start', { time, reminders: [-1] }],
+    ['a reminder over 30 days before', { reminders: [43_201] }],
     ['an interval of zero', { recurrence: { ...monthly, interval: 0 } }],
     [
       'a rule that ends before it starts',

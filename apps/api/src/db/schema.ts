@@ -224,3 +224,36 @@ export const events = pgTable(
     index().on(table.ownerId, table.startOn),
   ],
 );
+
+/**
+ * Times are computed from the source, never stored. A recurring event keeps
+ * one row per reminder.
+ */
+export const reminders = pgTable(
+  'reminders',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    ownerId,
+    eventId: uuid('event_id').references(() => events.id, {
+      onDelete: 'cascade',
+    }),
+    taskId: uuid('task_id').references(() => tasks.id, { onDelete: 'cascade' }),
+    /**
+     * Minutes before the source starts. All-day events and tasks start at
+     * 00:00, so -540 is 09:00 on the day and 900 is 09:00 on the day before.
+     */
+    minutesBefore: integer('minutes_before').notNull(),
+    /** The user has seen every reminder up to this moment. */
+    dismissedThrough: timestamp('dismissed_through', { withTimezone: true }),
+    createdAt,
+  },
+  (table) => [
+    check(
+      'reminders_one_source',
+      sql`num_nonnulls(${table.eventId}, ${table.taskId}) = 1`,
+    ),
+    unique().on(table.eventId, table.minutesBefore),
+    unique().on(table.taskId, table.minutesBefore),
+    index().on(table.ownerId),
+  ],
+);

@@ -22,6 +22,8 @@ export interface PersonalEvent {
   /** What the clock shows in the zone of the event. Null for all-day events. */
   time: { start: string; end: string; zone: string } | null;
   recurrence: Recurrence | null;
+  /** Minutes before the start. */
+  reminders: number[];
 }
 
 /** One time that an event happens, in the time zone of the user. */
@@ -44,7 +46,7 @@ export function isOnDay(occurrence: Occurrence, day: IsoDate): boolean {
   return occurrence.startOn <= day && occurrence.endOn >= day;
 }
 
-export function formatTime(occurrence: Occurrence): string {
+export function formatTime(occurrence: Omit<Occurrence, "eventId">): string {
   const { startOn, endOn, startTime, endTime } = occurrence;
   const sameDay = startOn === endOn;
   if (!startTime || !endTime) {

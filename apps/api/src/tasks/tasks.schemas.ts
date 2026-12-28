@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { taskPriority, taskStatus } from '../db/schema.js';
+import { reminderMinutes } from '../reminders/reminder-rows.js';
 import { clientId, hasChanges, NO_CHANGES } from '../shared/validation.js';
 
 const title = z.string().trim().min(1).max(200);
@@ -16,6 +17,8 @@ export const createTaskSchema = z.strictObject({
   priority: priority.default('normal'),
   startOn: optionalDate.default(null),
   dueOn: optionalDate.default(null),
+  /** Counted from 00:00 on the due date. */
+  reminders: reminderMinutes.default([]),
 });
 export type CreateTask = z.infer<typeof createTaskSchema>;
 
@@ -27,6 +30,7 @@ export const updateTaskSchema = z
     priority,
     startOn: optionalDate,
     dueOn: optionalDate,
+    reminders: reminderMinutes,
   })
   .partial()
   .refine(hasChanges, NO_CHANGES);

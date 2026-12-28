@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import type { ReactNode } from "react";
 
 interface NavLinksProps {
   label: string;
-  links: { href: string; label: string }[];
+  links: { href: string; label: string; badge?: ReactNode }[];
   /** Also marks a link as current on the pages below it. */
   matchNested?: boolean;
 }
@@ -18,7 +19,7 @@ export function NavLinks({ label, links, matchNested }: NavLinksProps) {
   return (
     <nav aria-label={label}>
       <ul className="flex flex-wrap gap-1">
-        {links.map(({ href, label }) => (
+        {links.map(({ href, label, badge }) => (
           <li key={href}>
             <Link
               href={href}
@@ -26,6 +27,7 @@ export function NavLinks({ label, links, matchNested }: NavLinksProps) {
               className="inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-medium text-subtle transition-colors hover:bg-muted hover:text-foreground aria-[current=page]:bg-muted aria-[current=page]:text-primary"
             >
               {label}
+              {badge}
             </Link>
           </li>
         ))}

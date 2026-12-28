@@ -30,6 +30,8 @@ export interface Task {
   dueOn: IsoDate | null;
   /** An instant, unlike the dates above. */
   completedAt: string | null;
+  /** Minutes before 00:00 on the due date. */
+  reminders: number[];
 }
 
 export interface TaskPage {

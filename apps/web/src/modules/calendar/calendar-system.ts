@@ -65,6 +65,19 @@ export function monthGrid(
   );
 }
 
+/** Reads a date from a URL. Null when it is not a day of a supported year. */
+export function parseIsoDate(value: string | undefined): IsoDate | null {
+  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+  const time = Date.parse(value);
+  // An impossible day, such as 30 February, does not come back unchanged.
+  const isReal =
+    !Number.isNaN(time) && new Date(time).toISOString().startsWith(value);
+  const { year } = fromIsoDate(value, "gregorian");
+  return isReal && year >= FIRST_GREGORIAN_YEAR && year <= LAST_GREGORIAN_YEAR
+    ? value
+    : null;
+}
+
 export function parseMonthKey(
   key: string | undefined,
   system: CalendarSystem,
