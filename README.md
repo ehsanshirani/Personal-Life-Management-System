@@ -53,6 +53,7 @@ npm run dev:mobile
 | api    | `CORS_ORIGINS`        | `http://localhost:3100` (comma-separated)                                  |
 | api    | `DATABASE_URL`        | required, see `apps/api/.env.example`                                      |
 | api    | `COOKIE_SECURE`       | `true`; `false` lets a browser sign in over plain HTTP outside `localhost` |
+| api    | `TRUST_PROXY`         | `false`; `true` only behind one reverse proxy that sets `X-Forwarded-For`  |
 | web    | `API_URL`             | `http://localhost:4000`                                                    |
 | mobile | `EXPO_PUBLIC_API_URL` | `http://localhost:4000` (`http://10.0.2.2:4000` on Android)                |
 

@@ -25,8 +25,8 @@ export class AuthService {
     private readonly limiter: LoginLimiter,
   ) {}
 
-  async signIn({ email, password }: SignIn): Promise<Session> {
-    this.limiter.start();
+  async signIn({ email, password }: SignIn, address: string): Promise<Session> {
+    this.limiter.start(address);
     const [user] = await this.db
       .select({ id: users.id, passwordHash: users.passwordHash })
       .from(users)
@@ -36,7 +36,7 @@ export class AuthService {
     if (!user || !isCorrect) {
       throw new UnauthorizedException('Wrong email or password');
     }
-    this.limiter.succeed();
+    this.limiter.succeed(address);
     return this.createSession(user.id);
   }
 

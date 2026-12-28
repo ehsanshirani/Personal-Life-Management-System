@@ -12,6 +12,8 @@ x-api: &api
   init: true
   environment: &api-environment
     DATABASE_URL: postgresql://plms:${POSTGRES_PASSWORD:?Set it in deploy/.env}@postgres:5432/plms
+    # Caddy replaces the X-Forwarded-For that a client sends.
+    TRUST_PROXY: "true"
     CORS_ORIGINS: https://${DOMAIN:?Set it in deploy/.env}
 
 services:

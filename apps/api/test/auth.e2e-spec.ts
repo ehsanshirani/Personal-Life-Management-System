@@ -148,5 +148,11 @@ describe('Authentication (e2e)', () => {
     expect([count(401), count(429)]).toEqual([10, 2]);
     // The right password waits as well.
     await http().post('/auth/token').send(credentials).expect(429);
+    // Nobody gets around it by claiming another address.
+    await http()
+      .post('/auth/token')
+      .set('X-Forwarded-For', '203.0.113.7')
+      .send(credentials)
+      .expect(429);
   }, 20_000);
 });

@@ -5,7 +5,7 @@ The setup is explained in [ADR 0009](decisions/0009-deployment.md). All commands
 ## Requirements
 
 - A Linux server with Docker and the Compose plugin. Building the images needs about 4 GB of memory; add swap on a smaller server.
-- A domain name with an A record that points to the server.
+- A domain name with an A record that points to the server. Do not add an AAAA record: the Docker networks use IPv4 only, so visitors over IPv6 would all count as one address for the sign-in limit.
 - Open ports 80 and 443. No other port of the app is published.
 
 ## First start

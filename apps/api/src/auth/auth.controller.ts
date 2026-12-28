@@ -1,4 +1,4 @@
-import { Body, Controller, HttpCode, Post, Req, Res } from '@nestjs/common';
+import { Body, Controller, HttpCode, Ip, Post, Req, Res } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { CookieOptions, Request, Response } from 'express';
 import type { Env } from '../config/env.js';
@@ -29,9 +29,10 @@ export class AuthController {
   @HttpCode(204)
   async login(
     @Body({ schema: signInSchema }) input: SignIn,
+    @Ip() address: string,
     @Res({ passthrough: true }) response: Response,
   ): Promise<void> {
-    const { token, expiresAt } = await this.auth.signIn(input);
+    const { token, expiresAt } = await this.auth.signIn(input, address);
     response.cookie(SESSION_COOKIE, token, {
       ...this.cookie,
       expires: expiresAt,
@@ -41,8 +42,11 @@ export class AuthController {
   /** For the mobile app, which keeps the token in the secure storage of the device. */
   @Post('token')
   @Public()
-  createToken(@Body({ schema: signInSchema }) input: SignIn): Promise<Session> {
-    return this.auth.signIn(input);
+  createToken(
+    @Body({ schema: signInSchema }) input: SignIn,
+    @Ip() address: string,
+  ): Promise<Session> {
+    return this.auth.signIn(input, address);
   }
 
   @Post('logout')

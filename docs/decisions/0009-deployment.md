@@ -20,5 +20,5 @@ The app has one user, financial data, and must be reachable from a phone anywher
 
 - An update stops the app for some seconds.
 - Backups are on the same server, unencrypted. They protect against mistakes, not against losing the server, so they must be copied to another place too.
-- The limit on sign-in attempts counts for everybody together. A stranger who keeps trying can block new sign-ins, but not the devices that are signed in already.
+- The API trusts the client address that Caddy reports, to limit sign-in attempts for each address. With another proxy or a CDN in front of Caddy, all visitors would share an address until Caddy is told to trust that proxy.
 - There is no monitoring. `docker compose ps` shows a service as unhealthy, also when the newest backup is too old.

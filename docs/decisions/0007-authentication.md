@@ -16,12 +16,14 @@ The system holds the private data of one person. The phone reaches the API from 
 - Browsers get the token in an `HttpOnly`, `Secure`, `SameSite=Lax` cookie. The mobile app gets it in the response and sends it in the `Authorization` header.
 - Every route needs a session unless it is marked with `@Public()`. A new route is therefore closed by default.
 - For a change that is authorized by the cookie, the API refuses requests that the browser marks as coming from another site or another port (`Sec-Fetch-Site`).
-- After 10 attempts in 15 minutes without a success, the API refuses to sign anyone in until the window has passed.
+- After 10 attempts in 15 minutes without a success, the API refuses further attempts from the same address until the window has passed. An IPv6 network of size /64 counts as one address.
+- The API takes the address from `X-Forwarded-For` only when `TRUST_PROXY` is set, which is meant for one reverse proxy that writes this header itself.
 - The web app sends visitors without a cookie to `/login` before rendering. This is only for convenience, because the API makes the decision.
 
 ## Consequences
 
-- Someone who keeps guessing can stop the owner from signing in for a while. Devices that are already signed in keep working. A limit for each address needs a trusted proxy in front of the API.
+- Someone who keeps guessing blocks only their own address. Someone with many addresses gets more guesses, so the password must be long and used nowhere else.
+- In local development all browsers share one address, because the web server forwards their requests.
 - The count of attempts is kept in memory. A restart clears it, and it does not work across several API processes.
 - The API speaks plain HTTP. Outside the local computer it needs HTTPS in front of it, because the password and the token are otherwise readable on the network.
 - Sessions are not extended by use, so each device signs in again after 30 days.
