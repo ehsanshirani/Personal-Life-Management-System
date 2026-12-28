@@ -16,5 +16,5 @@ Status: Accepted (2026-12-26)
 
 ## Consequences
 
-- Until authentication exists, all data belongs to one local user (`LOCAL_OWNER_ID`) and the API listens on loopback only. Every finance row already has an owner.
+- Until authentication exists ([ADR 0007](0007-authentication.md) added it), all data belongs to one local user (`LOCAL_OWNER_ID`) and the API listens on loopback only. Every finance row already has an owner.
 - One amount is limited to 10,000,000,000,000 units so that sums stay exact in JavaScript.

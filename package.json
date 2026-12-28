@@ -10,6 +10,7 @@
     "db:down": "docker compose down",
     "db:generate": "npm run db:generate --workspace api --",
     "db:migrate": "npm run db:migrate --workspace api",
+    "user:set": "npm run user:set --workspace api",
     "dev:api": "npm run start:dev --workspace api",
     "dev:web": "npm run dev --workspace web",
     "dev:mobile": "npm run start --workspace mobile",

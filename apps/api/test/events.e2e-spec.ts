@@ -1,9 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { INestApplication } from '@nestjs/common';
-import { Test } from '@nestjs/testing';
-import request from 'supertest';
 import { App } from 'supertest/types.js';
-import { AppModule } from './../src/app.module.js';
+import { createTestApp, type Agent } from './test-app.js';
 
 interface Found {
   events: { id: string }[];
@@ -17,8 +15,9 @@ const monthly = { frequency: 'monthly', calendar: 'jalali' };
 
 describe('Events (e2e)', () => {
   let app: INestApplication<App>;
+  let agent: Agent;
 
-  const http = () => request(app.getHttpServer());
+  const http = () => agent;
   const create = async (body: object = {}) => {
     const response = await http()
       .post('/events')
@@ -39,11 +38,7 @@ describe('Events (e2e)', () => {
       .map((item) => item.startOn);
 
   beforeAll(async () => {
-    const moduleRef = await Test.createTestingModule({
-      imports: [AppModule],
-    }).compile();
-    app = moduleRef.createNestApplication();
-    await app.init();
+    ({ app, agent } = await createTestApp());
   });
 
   afterAll(async () => {

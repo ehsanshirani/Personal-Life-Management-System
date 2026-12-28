@@ -1,9 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { INestApplication } from '@nestjs/common';
-import { Test } from '@nestjs/testing';
-import request from 'supertest';
 import { App } from 'supertest/types.js';
-import { AppModule } from './../src/app.module.js';
+import { createTestApp, type Agent } from './test-app.js';
 
 interface Task {
   id: string;
@@ -17,28 +15,24 @@ const TOMORROW = '2026-12-29';
 
 describe('Tasks (e2e)', () => {
   let app: INestApplication<App>;
+  let agent: Agent;
 
-  const post = (body: object) =>
-    request(app.getHttpServer()).post('/tasks').send(body);
+  const post = (body: object) => agent.post('/tasks').send(body);
   const patch = (id: string, body: object) =>
-    request(app.getHttpServer()).patch(`/tasks/${id}`).send(body);
+    agent.patch(`/tasks/${id}`).send(body);
   const create = async (body: object = {}) => {
     const response = await post({ title: randomUUID(), ...body }).expect(201);
     return response.body as Task;
   };
   const titles = async (view: string, today = TODAY) => {
-    const { body } = await request(app.getHttpServer())
+    const { body } = await agent
       .get(`/tasks?view=${view}&today=${today}&limit=200`)
       .expect(200);
     return (body as { items: Task[] }).items.map((task) => task.title);
   };
 
   beforeAll(async () => {
-    const moduleRef = await Test.createTestingModule({
-      imports: [AppModule],
-    }).compile();
-    app = moduleRef.createNestApplication();
-    await app.init();
+    ({ app, agent } = await createTestApp());
   });
 
   afterAll(async () => {
@@ -137,7 +131,7 @@ describe('Tasks (e2e)', () => {
     const task = await create({ dueOn: day });
     await create({ dueOn: '1991-05-06' });
     await create({ startOn: day });
-    const { body } = await request(app.getHttpServer())
+    const { body } = await agent
       .get(`/tasks?today=${TODAY}&dueFrom=${day}&dueTo=${day}`)
       .expect(200);
     expect(body).toEqual({ items: [task], total: 1 });
@@ -146,9 +140,9 @@ describe('Tasks (e2e)', () => {
   it('deletes a task', async () => {
     const { id } = await create();
     const url = `/tasks/${id}`;
-    await request(app.getHttpServer()).delete(url).expect(204);
-    await request(app.getHttpServer()).get(url).expect(404);
-    await request(app.getHttpServer()).delete(url).expect(404);
+    await agent.delete(url).expect(204);
+    await agent.get(url).expect(404);
+    await agent.delete(url).expect(404);
     await patch(id, { title: 'x' }).expect(404);
   });
 
@@ -162,6 +156,6 @@ describe('Tasks (e2e)', () => {
   });
 
   it('needs the date of the user', async () => {
-    await request(app.getHttpServer()).get('/tasks').expect(400);
+    await agent.get('/tasks').expect(400);
   });
 });

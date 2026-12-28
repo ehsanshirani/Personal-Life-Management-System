@@ -24,11 +24,41 @@ const updatedAt = timestamp('updated_at', { withTimezone: true })
   .defaultNow()
   .$onUpdate(() => new Date());
 
-/** Owner of all personal data. Sign-in fields wait for the authentication decision. */
-export const users = pgTable('users', {
-  id: uuid().primaryKey().defaultRandom(),
-  createdAt,
-});
+/** Owner of all personal data. Without an email and a password nobody can sign in. */
+export const users = pgTable(
+  'users',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    /** In lower case. */
+    email: text().unique(),
+    passwordHash: text('password_hash'),
+    createdAt,
+  },
+  (table) => [
+    check(
+      'users_sign_in_is_complete',
+      sql`num_nulls(${table.email}, ${table.passwordHash}) in (0, 2)`,
+    ),
+    check(
+      'users_email_is_lower_case',
+      sql`${table.email} = lower(${table.email})`,
+    ),
+  ],
+);
+
+export const sessions = pgTable(
+  'sessions',
+  {
+    /** SHA-256 of the token, so that reading this table does not let anyone in. */
+    tokenHash: text('token_hash').primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    createdAt,
+  },
+  (table) => [index().on(table.userId)],
+);
 
 const ownerId = uuid('owner_id')
   .notNull()

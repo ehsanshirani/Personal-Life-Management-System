@@ -9,6 +9,7 @@ One place to manage your time, money, and life.
 - [ADR 0004: Persian web interface](docs/decisions/0004-persian-web-interface.md)
 - [ADR 0005: Calendar and events](docs/decisions/0005-calendar-and-events.md)
 - [ADR 0006: Reminders](docs/decisions/0006-reminders.md)
+- [ADR 0007: Authentication](docs/decisions/0007-authentication.md)
 
 ## Structure
 
@@ -27,7 +28,10 @@ npm install
 cp apps/api/.env.example apps/api/.env
 npm run db:up
 npm run db:migrate
+npm run user:set
 ```
+
+`user:set` asks for the email and password that you sign in with. Run it again to change them or after losing the password; every device must then sign in again.
 
 Then run each app in its own terminal:
 
@@ -39,16 +43,29 @@ npm run dev:mobile
 
 ## Configuration
 
-| App    | Variable              | Default                                                     |
-| ------ | --------------------- | ----------------------------------------------------------- |
-| api    | `HOST`                | `127.0.0.1`, because the API has no authentication yet      |
-| api    | `PORT`                | `4000`                                                      |
-| api    | `CORS_ORIGINS`        | `http://localhost:3100` (comma-separated)                   |
-| api    | `DATABASE_URL`        | required, see `apps/api/.env.example`                       |
-| web    | `API_URL`             | `http://localhost:4000`                                     |
-| mobile | `EXPO_PUBLIC_API_URL` | `http://localhost:4000` (`http://10.0.2.2:4000` on Android) |
+| App    | Variable              | Default                                                                    |
+| ------ | --------------------- | -------------------------------------------------------------------------- |
+| api    | `HOST`                | `127.0.0.1`                                                                |
+| api    | `PORT`                | `4000`                                                                     |
+| api    | `CORS_ORIGINS`        | `http://localhost:3100` (comma-separated)                                  |
+| api    | `DATABASE_URL`        | required, see `apps/api/.env.example`                                      |
+| api    | `COOKIE_SECURE`       | `true`; `false` lets a browser sign in over plain HTTP outside `localhost` |
+| web    | `API_URL`             | `http://localhost:4000`                                                    |
+| mobile | `EXPO_PUBLIC_API_URL` | `http://localhost:4000` (`http://10.0.2.2:4000` on Android)                |
 
-For web and mobile, copy the app's `.env.example` to `.env.local`. On a physical device, set `EXPO_PUBLIC_API_URL` to your computer's LAN address and `HOST=0.0.0.0` for the API. Anyone on that network can then read and change your data, so use it only on a network you trust. The API reads `apps/api/.env`; variables already set in the environment win.
+For web and mobile, copy the app's `.env.example` to `.env.local`. On a physical device, set `EXPO_PUBLIC_API_URL` to your computer's LAN address and `HOST=0.0.0.0` for the API. The connection is not encrypted, so use this only on a network you trust. The API reads `apps/api/.env`; variables already set in the environment win.
+
+## Authentication
+
+Every endpoint except `/health`, `/auth/login`, and `/auth/token` needs a session, and answers 401 without one.
+
+| Endpoint            | Purpose                                                               |
+| ------------------- | --------------------------------------------------------------------- |
+| `POST /auth/login`  | Signs a browser in with a cookie                                      |
+| `POST /auth/token`  | Returns a `token` for the mobile app, for `Authorization: Bearer ...` |
+| `POST /auth/logout` | Ends the session                                                      |
+
+The first two take `email` and `password`. A session lasts 30 days. See [ADR 0007](docs/decisions/0007-authentication.md).
 
 ## Finance API
 
@@ -89,6 +106,7 @@ Events and tasks have a `reminders` list: minutes before the start, up to 10 val
 | Page                    | Purpose                                                                   |
 | ----------------------- | ------------------------------------------------------------------------- |
 | `/`                     | Dashboard: due reminders, tasks, the next 7 days, balances, and quick add |
+| `/login`                | Sign in                                                                   |
 | `/finance`              | Monthly summary, account balances, latest transactions                    |
 | `/finance/transactions` | Add, edit, delete, and filter transactions                                |
 | `/finance/accounts`     | Manage accounts                                                           |

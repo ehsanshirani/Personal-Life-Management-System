@@ -1,25 +1,22 @@
 import { randomUUID } from 'node:crypto';
 import { INestApplication } from '@nestjs/common';
-import { Test } from '@nestjs/testing';
-import request from 'supertest';
 import { App } from 'supertest/types.js';
-import { AppModule } from './../src/app.module.js';
+import { createTestApp, type Agent } from './test-app.js';
 
 type Body = Record<string, unknown>;
 
 describe('Finance (e2e)', () => {
   let app: INestApplication<App>;
+  let agent: Agent;
 
   const post = (path: string, body: Body) =>
-    request(app.getHttpServer()).post(`/finance/${path}`).send(body);
-  const get = (path: string) =>
-    request(app.getHttpServer()).get(`/finance/${path}`);
+    agent.post(`/finance/${path}`).send(body);
+  const get = (path: string) => agent.get(`/finance/${path}`);
   const put = (path: string, body: Body) =>
-    request(app.getHttpServer()).put(`/finance/${path}`).send(body);
+    agent.put(`/finance/${path}`).send(body);
   const patch = (path: string, body: Body) =>
-    request(app.getHttpServer()).patch(`/finance/${path}`).send(body);
-  const remove = (path: string) =>
-    request(app.getHttpServer()).delete(`/finance/${path}`);
+    agent.patch(`/finance/${path}`).send(body);
+  const remove = (path: string) => agent.delete(`/finance/${path}`);
 
   const createdId = async (path: string, body: Body): Promise<string> => {
     const response = await post(path, body).expect(201);
@@ -47,11 +44,7 @@ describe('Finance (e2e)', () => {
   });
 
   beforeAll(async () => {
-    const moduleRef = await Test.createTestingModule({
-      imports: [AppModule],
-    }).compile();
-    app = moduleRef.createNestApplication();
-    await app.init();
+    ({ app, agent } = await createTestApp());
   });
 
   afterAll(async () => {

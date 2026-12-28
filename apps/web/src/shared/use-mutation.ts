@@ -14,9 +14,16 @@ interface Mutation {
   body?: unknown;
   /** Shown when the API answers 409. */
   conflict?: string;
+  /** Shown when the API answers 401. By default, that the session has ended. */
+  unauthorized?: string;
 }
 
-function errorMessage(status: number, conflict?: string): string {
+function errorMessage(
+  status: number,
+  { conflict, unauthorized }: Mutation,
+): string {
+  if (status === 401) return unauthorized ?? messages.errors.signedOut;
+  if (status === 429) return messages.errors.tooMany;
   if (status === 409 && conflict) return conflict;
   if (status === 400) return messages.errors.invalid;
   if (status === 404) return messages.errors.notFound;
@@ -24,8 +31,11 @@ function errorMessage(status: number, conflict?: string): string {
   return messages.errors.unknown;
 }
 
-/** Sends a change to the API and refreshes the server-rendered data on success. */
-export function useMutation() {
+/**
+ * Sends a change to the API and refreshes the server-rendered data on success.
+ * Without refresh, the caller leaves the page.
+ */
+export function useMutation({ refresh = true } = {}) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -47,11 +57,13 @@ export function useMutation() {
         signal: AbortSignal.timeout(10_000),
       });
       if (!response.ok) {
-        setError(errorMessage(response.status, mutation.conflict));
+        setError(errorMessage(response.status, mutation));
         return false;
       }
-      router.refresh();
-      window.dispatchEvent(new Event(DATA_CHANGED));
+      if (refresh) {
+        router.refresh();
+        window.dispatchEvent(new Event(DATA_CHANGED));
+      }
       return true;
     } catch {
       setError(messages.errors.network);

@@ -1,7 +1,17 @@
-import { createParamDecorator } from '@nestjs/common';
+import { createParamDecorator, type ExecutionContext } from '@nestjs/common';
+import type { Request } from 'express';
 
-/** The only user until authentication exists. A migration inserts this row. */
+/** Migration 0002 inserts this user. `npm run user:set` gives it a password. */
 export const LOCAL_OWNER_ID = '00000000-0000-4000-8000-000000000001';
 
-/** Replace the body with the signed-in user's id once authentication exists. */
-export const OwnerId = createParamDecorator((): string => LOCAL_OWNER_ID);
+/** Set by the authentication guard. */
+export type SignedInRequest = Request & { userId?: string };
+
+/** The signed-in user, whose data the request may read and change. */
+export const OwnerId = createParamDecorator(
+  (_data: unknown, context: ExecutionContext): string => {
+    const { userId } = context.switchToHttp().getRequest<SignedInRequest>();
+    if (!userId) throw new Error('OwnerId needs a route that requires sign-in');
+    return userId;
+  },
+);

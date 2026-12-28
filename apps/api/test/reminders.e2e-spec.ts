@@ -1,9 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { INestApplication } from '@nestjs/common';
-import { Test } from '@nestjs/testing';
-import request from 'supertest';
 import { App } from 'supertest/types.js';
-import { AppModule } from './../src/app.module.js';
+import { createTestApp, type Agent } from './test-app.js';
 
 interface Reminder {
   id: string;
@@ -25,8 +23,9 @@ const AT_START = 0;
 
 describe('Reminders (e2e)', () => {
   let app: INestApplication<App>;
+  let agent: Agent;
 
-  const http = () => request(app.getHttpServer());
+  const http = () => agent;
   const create = async (path: string, body: object) => {
     const response = await http().post(path).send(body).expect(201);
     return response.body as { id: string; reminders: number[] };
@@ -56,11 +55,7 @@ describe('Reminders (e2e)', () => {
     http().post(`/reminders/${id}/dismiss`).send({ through: remindAt });
 
   beforeAll(async () => {
-    const moduleRef = await Test.createTestingModule({
-      imports: [AppModule],
-    }).compile();
-    app = moduleRef.createNestApplication();
-    await app.init();
+    ({ app, agent } = await createTestApp());
   });
 
   afterAll(async () => {

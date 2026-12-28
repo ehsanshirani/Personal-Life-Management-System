@@ -7,7 +7,9 @@ import { control, primaryButton, secondaryButton } from "./styles";
 
 interface FormProps {
   onSubmit: () => void;
-  onCancel: () => void;
+  onCancel?: () => void;
+  submitLabel?: string;
+  pendingLabel?: string;
   pending: boolean;
   error: string | null;
   children: ReactNode;
@@ -16,6 +18,8 @@ interface FormProps {
 export function Form({
   onSubmit,
   onCancel,
+  submitLabel = messages.common.save,
+  pendingLabel = messages.common.saving,
   pending,
   error,
   children,
@@ -36,11 +40,13 @@ export function Form({
       <FormError message={error} />
       <div className="mt-6 flex flex-wrap gap-3">
         <button type="submit" className={primaryButton} disabled={pending}>
-          {pending ? messages.common.saving : messages.common.save}
+          {pending ? pendingLabel : submitLabel}
         </button>
-        <button type="button" className={secondaryButton} onClick={onCancel}>
-          {messages.common.cancel}
-        </button>
+        {onCancel && (
+          <button type="button" className={secondaryButton} onClick={onCancel}>
+            {messages.common.cancel}
+          </button>
+        )}
       </div>
     </form>
   );
@@ -93,6 +99,8 @@ function FieldFrame({
 interface TextFieldProps extends FieldProps {
   value: string;
   onChange: (value: string) => void;
+  type?: "text" | "email" | "password";
+  autoComplete?: string;
   numeric?: boolean;
   multiline?: boolean;
   maxLength?: number;
@@ -101,6 +109,8 @@ interface TextFieldProps extends FieldProps {
 export function TextField({
   value,
   onChange,
+  type = "text",
+  autoComplete = "off",
   numeric,
   multiline,
   maxLength,
@@ -122,10 +132,10 @@ export function TextField({
       ) : (
         <input
           {...props}
-          type="text"
+          type={type}
           inputMode={numeric ? "decimal" : undefined}
-          dir={numeric ? "ltr" : undefined}
-          autoComplete="off"
+          dir={numeric || type !== "text" ? "ltr" : undefined}
+          autoComplete={autoComplete}
           className={control}
         />
       )}

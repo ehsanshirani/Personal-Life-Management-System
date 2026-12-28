@@ -7,6 +7,7 @@ import {
 import { InjectDrizzle } from '@nestjs/drizzle';
 import { sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
+import { Public } from '../auth/public.js';
 
 export interface HealthResponse {
   status: 'ok';
@@ -19,6 +20,7 @@ export class HealthController {
   constructor(@InjectDrizzle() private readonly db: NodePgDatabase) {}
 
   @Get()
+  @Public()
   async check(): Promise<HealthResponse> {
     try {
       await this.db.execute(sql`select 1`);

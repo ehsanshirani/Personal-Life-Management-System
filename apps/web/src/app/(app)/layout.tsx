@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import messages from "@/messages/fa.json";
+import { LogoutButton } from "@/modules/auth/logout-button";
 import { ReminderBadge } from "@/modules/reminders/components/reminder-badge";
 import { NavLinks } from "@/shared/components/nav-links";
 
@@ -27,7 +28,10 @@ export default function AppLayout({ children }: { children: ReactNode }) {
       <header className="border-b border-border bg-surface">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-6 gap-y-1 px-4 py-2">
           <p className="font-bold">{messages.app.name}</p>
-          <NavLinks matchNested label={messages.nav.main} links={LINKS} />
+          <div className="order-last basis-full sm:order-none sm:ms-auto sm:basis-auto">
+            <NavLinks matchNested label={messages.nav.main} links={LINKS} />
+          </div>
+          <LogoutButton />
         </div>
       </header>
       <main id="content" className="mx-auto w-full max-w-5xl px-4 py-8">

@@ -7,6 +7,7 @@ describe('envSchema', () => {
     expect(envSchema.parse({ DATABASE_URL })).toEqual({
       HOST: '127.0.0.1',
       PORT: 4000,
+      COOKIE_SECURE: true,
       CORS_ORIGINS: ['http://localhost:3100'],
       DATABASE_URL,
     });
