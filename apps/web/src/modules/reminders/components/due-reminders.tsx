@@ -1,10 +1,10 @@
 "use client";
 
-import messages from "@/messages/fa.json";
+import messages from "@plms/shared/messages";
 import { FormError } from "@/shared/components/dialog";
 import { card, secondaryButton } from "@/shared/components/styles";
 import { useMutation } from "@/shared/use-mutation";
-import type { Reminder } from "../types";
+import { dismissReminder, type Reminder } from "@plms/shared/reminders/types";
 import { ReminderText } from "./reminder-text";
 
 const t = messages.reminders;
@@ -31,13 +31,7 @@ export function DueReminders({ reminders }: { reminders: Reminder[] }) {
               className={secondaryButton}
               disabled={pending}
               aria-label={`${t.dismiss}: ${reminder.source.title}`}
-              onClick={() =>
-                mutate({
-                  method: "POST",
-                  path: `/reminders/${reminder.id}/dismiss`,
-                  body: { through: reminder.remindAt },
-                })
-              }
+              onClick={() => mutate(dismissReminder(reminder))}
             >
               {t.dismiss}
             </button>

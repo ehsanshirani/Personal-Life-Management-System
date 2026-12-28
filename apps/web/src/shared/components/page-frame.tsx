@@ -1,5 +1,5 @@
 import { Suspense, type ReactNode } from "react";
-import messages from "@/messages/fa.json";
+import messages from "@plms/shared/messages";
 import { card } from "./styles";
 
 interface PageFrameProps {

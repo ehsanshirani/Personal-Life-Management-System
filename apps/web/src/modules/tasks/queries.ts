@@ -1,7 +1,7 @@
 import "server-only";
-import type { IsoDate } from "@/modules/calendar/jalali";
+import type { IsoDate } from "@plms/shared/calendar/jalali";
 import { apiGet } from "@/shared/api";
-import type { TaskPage, TaskView } from "./types";
+import type { TaskPage, TaskView } from "@plms/shared/tasks/types";
 
 export const getTasks = (query: {
   view: TaskView;

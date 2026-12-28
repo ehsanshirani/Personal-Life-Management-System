@@ -1,11 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import messages from "@/messages/fa.json";
-import type { IsoDate } from "@/modules/calendar/jalali";
+import messages from "@plms/shared/messages";
+import type { IsoDate } from "@plms/shared/calendar/jalali";
 import { EventForm } from "@/modules/events/components/event-form";
 import { TransactionForm } from "@/modules/finance/components/transaction-form";
-import type { Account, Category } from "@/modules/finance/types";
+import type { Account, Category } from "@plms/shared/finance/types";
 import { TaskForm } from "@/modules/tasks/components/task-form";
 import { secondaryButton } from "@/shared/components/styles";
 

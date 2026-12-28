@@ -2,33 +2,17 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import messages from "@/messages/fa.json";
+import { errorMessage, type ErrorTexts } from "@plms/shared/api-error";
+import messages from "@plms/shared/messages";
 
 /** Sent on window after a successful change. */
 export const DATA_CHANGED = "plms:data-changed";
 
-interface Mutation {
+interface Mutation extends ErrorTexts {
   method: "POST" | "PUT" | "PATCH" | "DELETE";
   /** Path below the API root, such as /finance/accounts. */
   path: string;
   body?: unknown;
-  /** Shown when the API answers 409. */
-  conflict?: string;
-  /** Shown when the API answers 401. By default, that the session has ended. */
-  unauthorized?: string;
-}
-
-function errorMessage(
-  status: number,
-  { conflict, unauthorized }: Mutation,
-): string {
-  if (status === 401) return unauthorized ?? messages.errors.signedOut;
-  if (status === 429) return messages.errors.tooMany;
-  if (status === 409 && conflict) return conflict;
-  if (status === 400) return messages.errors.invalid;
-  if (status === 404) return messages.errors.notFound;
-  if (status >= 500) return messages.errors.network;
-  return messages.errors.unknown;
 }
 
 /**

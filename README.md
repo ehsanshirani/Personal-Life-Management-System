@@ -10,14 +10,16 @@ One place to manage your time, money, and life.
 - [ADR 0005: Calendar and events](docs/decisions/0005-calendar-and-events.md)
 - [ADR 0006: Reminders](docs/decisions/0006-reminders.md)
 - [ADR 0007: Authentication](docs/decisions/0007-authentication.md)
+- [ADR 0008: Mobile app and shared package](docs/decisions/0008-mobile-app.md)
 
 ## Structure
 
-| Path          | Stack               | Dev URL                 |
-| ------------- | ------------------- | ----------------------- |
-| `apps/web`    | Next.js             | <http://localhost:3100> |
-| `apps/mobile` | React Native (Expo) | Expo dev server         |
-| `apps/api`    | NestJS              | <http://localhost:4000> |
+| Path              | Stack               | Dev URL                 |
+| ----------------- | ------------------- | ----------------------- |
+| `apps/web`        | Next.js             | <http://localhost:3100> |
+| `apps/mobile`     | React Native (Expo) | Expo dev server         |
+| `packages/shared` | TypeScript          | Used by web and mobile  |
+| `apps/api`        | NestJS              | <http://localhost:4000> |
 
 ## Getting started
 
@@ -53,7 +55,7 @@ npm run dev:mobile
 | web    | `API_URL`             | `http://localhost:4000`                                                    |
 | mobile | `EXPO_PUBLIC_API_URL` | `http://localhost:4000` (`http://10.0.2.2:4000` on Android)                |
 
-For web and mobile, copy the app's `.env.example` to `.env.local`. On a physical device, set `EXPO_PUBLIC_API_URL` to your computer's LAN address and `HOST=0.0.0.0` for the API. The connection is not encrypted, so use this only on a network you trust. The API reads `apps/api/.env`; variables already set in the environment win.
+For web and mobile, copy the app's `.env.example` to `.env.local`. The API reads `apps/api/.env`; variables already set in the environment win.
 
 ## Authentication
 
@@ -115,7 +117,22 @@ Events and tasks have a `reminders` list: minutes before the start, up to 10 val
 | `/calendar`             | Jalali or Gregorian month with events and due tasks                       |
 | `/reminders`            | Due reminders and those of the next 30 days                               |
 
-Interface text is in `apps/web/src/messages/fa.json`, the only file that may contain Persian.
+Interface text is in `packages/shared/src/messages/fa.json`, the only file that may contain Persian.
+
+## Mobile app
+
+The app has the dashboard, the task lists, and forms for a new transaction and a new task. Accounts, categories, and events are managed on the web.
+
+To run it on a phone in the same network:
+
+1. Set `HOST=0.0.0.0` in `apps/api/.env`.
+2. Set `EXPO_PUBLIC_API_URL=http://<LAN address of the computer>:4000` in `apps/mobile/.env.local`.
+3. Restart `npm run dev:api` and run `npm run dev:mobile`.
+4. Install Expo Go on the phone and scan the QR code.
+
+The connection is not encrypted, so use this only on a network you trust.
+
+For a preview in the browser, add `http://localhost:8081` to `CORS_ORIGINS` of the API and run `npm run web --workspace mobile`.
 
 ## Database
 

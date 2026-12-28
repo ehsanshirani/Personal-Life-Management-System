@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import messages from "@/messages/fa.json";
+import messages from "@plms/shared/messages";
 import { SelectField } from "@/shared/components/form";
 import {
   transactionsHref,
@@ -12,7 +12,7 @@ import {
   type Account,
   type Category,
   type TransactionType,
-} from "../types";
+} from "@plms/shared/finance/types";
 
 const t = messages.transactions;
 const ALL = { value: "" as const, label: messages.common.all };

@@ -2,11 +2,11 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import messages from "@/messages/fa.json";
-import { TIME_ZONE } from "@/modules/calendar/jalali";
-import { toPersianDigits } from "@/shared/digits";
+import messages from "@plms/shared/messages";
+import { TIME_ZONE } from "@plms/shared/calendar/jalali";
+import { toPersianDigits } from "@plms/shared/digits";
 import { DATA_CHANGED } from "@/shared/use-mutation";
-import type { ReminderList } from "../types";
+import type { ReminderList } from "@plms/shared/reminders/types";
 
 const INTERVAL = 60_000;
 const REMINDERS_URL = `/api/reminders?${new URLSearchParams({ timeZone: TIME_ZONE })}`;

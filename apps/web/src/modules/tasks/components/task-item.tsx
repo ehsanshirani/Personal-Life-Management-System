@@ -1,13 +1,13 @@
 "use client";
 
 import type { ReactNode } from "react";
-import messages from "@/messages/fa.json";
+import messages from "@plms/shared/messages";
+import type { IsoDate } from "@plms/shared/calendar/jalali";
 import {
-  formatDate,
-  today as dateOf,
-  type IsoDate,
-} from "@/modules/calendar/jalali";
-import { isOverdue, type Task } from "../types";
+  formatTaskDetails,
+  isOverdue,
+  type Task,
+} from "@plms/shared/tasks/types";
 
 const t = messages.tasks;
 
@@ -58,23 +58,15 @@ export function TaskItem({
 
 function TaskDetails({ task, today }: { task: Task; today: IsoDate }) {
   const overdue = isOverdue(task, today);
-  const details = [
-    task.status === "in_progress" && t.statuses.in_progress,
-    task.priority !== "normal" &&
-      `${t.priority} ${t.priorities[task.priority]}`,
-    task.startOn && `${t.startOn}: ${formatDate(task.startOn)}`,
-    task.dueOn && `${t.dueOn}: ${formatDate(task.dueOn)}`,
-    task.completedAt &&
-      `${t.completedOn} ${formatDate(dateOf(new Date(task.completedAt)))}`,
-  ].filter(Boolean);
+  const details = formatTaskDetails(task);
 
-  if (details.length === 0) return null;
+  if (!details) return null;
   return (
     <p className="text-sm text-subtle">
       {overdue && (
         <span className="font-medium text-danger">{t.overdue} · </span>
       )}
-      {details.join(" · ")}
+      {details}
     </p>
   );
 }

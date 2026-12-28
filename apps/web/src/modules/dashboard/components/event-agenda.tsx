@@ -1,14 +1,14 @@
 import Link from "next/link";
-import messages from "@/messages/fa.json";
-import { addDays, weekdayOf } from "@/modules/calendar/calendar-system";
-import { formatDate, type IsoDate } from "@/modules/calendar/jalali";
+import messages from "@plms/shared/messages";
+import type { IsoDate } from "@plms/shared/calendar/jalali";
 import {
+  formatDay,
   formatTime,
   visibleDay,
   type EventRange,
-} from "@/modules/events/types";
+} from "@plms/shared/events/types";
 import { card } from "@/shared/components/styles";
-import { toPersianDigits } from "@/shared/digits";
+import { toPersianDigits } from "@plms/shared/digits";
 
 const LIMIT = 10;
 const t = messages.dashboard;
@@ -43,7 +43,7 @@ export function EventAgenda({ events, occurrences, today }: EventAgendaProps) {
                 {titles.get(occurrence.eventId)}
               </Link>
               <p className="text-sm text-subtle">
-                {dayName(day, today)} · {formatTime(occurrence)}
+                {formatDay(day, today)} · {formatTime(occurrence)}
               </p>
             </li>
           );
@@ -56,10 +56,4 @@ export function EventAgenda({ events, occurrences, today }: EventAgendaProps) {
       )}
     </div>
   );
-}
-
-function dayName(day: IsoDate, today: IsoDate): string {
-  if (day === today) return messages.calendar.today;
-  if (day === addDays(today, 1)) return messages.calendar.tomorrow;
-  return `${messages.calendar.weekdays[weekdayOf(day)]} ${formatDate(day)}`;
 }

@@ -1,25 +1,30 @@
 "use client";
 
 import { useState } from "react";
-import messages from "@/messages/fa.json";
-import type { IsoDate } from "@/modules/calendar/jalali";
+import messages from "@plms/shared/messages";
+import type { IsoDate } from "@plms/shared/calendar/jalali";
 import { JalaliDateField } from "@/modules/calendar/jalali-date-field";
 import { Dialog } from "@/shared/components/dialog";
 import { Form, SelectField, TextField } from "@/shared/components/form";
 import { useMutation } from "@/shared/use-mutation";
-import { parseAmount, toAmountInput } from "../money";
+import { toAmountInput } from "@plms/shared/finance/money";
+import {
+  currencyOf,
+  needsToAmount,
+  readTransaction,
+  type TransactionErrors,
+  type TransactionInput,
+} from "@plms/shared/finance/transaction-input";
 import {
   TRANSACTION_TYPES,
   type Account,
   type Category,
-  type Currency,
   type Transaction,
   type TransactionType,
-} from "../types";
+} from "@plms/shared/finance/types";
 import { AmountField } from "./amount-field";
 
 const t = messages.transactions;
-const DEFAULT_CURRENCY: Currency = "IRR";
 
 interface TransactionFormProps {
   transaction?: Transaction;
@@ -29,10 +34,6 @@ interface TransactionFormProps {
   onClose: () => void;
 }
 
-type Errors = Partial<
-  Record<"accountId" | "toAccountId" | "amount" | "toAmount", string>
->;
-
 export function TransactionForm({
   transaction,
   accounts,
@@ -40,10 +41,10 @@ export function TransactionForm({
   today,
   onClose,
 }: TransactionFormProps) {
-  const currencyOf = (id: string | null) =>
-    accounts.find((account) => account.id === id)?.currency ?? DEFAULT_CURRENCY;
   const initialAmount = (amount: number | null, accountId: string | null) =>
-    amount === null ? "" : toAmountInput(amount, currencyOf(accountId));
+    amount === null
+      ? ""
+      : toAmountInput(amount, currencyOf(accounts, accountId));
 
   const openAccounts = accounts.filter((account) => !account.archived);
 
@@ -72,17 +73,20 @@ export function TransactionForm({
   const [description, setDescription] = useState(
     transaction?.description ?? "",
   );
-  const [errors, setErrors] = useState<Errors>({});
+  const [errors, setErrors] = useState<TransactionErrors>({});
   const { mutate, pending, error } = useMutation();
 
   const isTransfer = type === "transfer";
-  const currency = currencyOf(accountId);
-  const toCurrency = currencyOf(toAccountId);
-  const needsToAmount =
-    isTransfer &&
-    accountId !== "" &&
-    toAccountId !== "" &&
-    currency !== toCurrency;
+  const input: TransactionInput = {
+    type,
+    accountId,
+    toAccountId,
+    categoryId,
+    amount,
+    toAmount,
+    occurredOn,
+    description,
+  };
 
   // Archived items stay available only where this transaction already uses them.
   const accountOptions = [
@@ -111,35 +115,10 @@ export function TransactionForm({
   ];
 
   async function submit() {
-    const parsedAmount = parseAmount(amount, currency);
-    const parsedToAmount = parseAmount(toAmount, toCurrency);
-    const nextErrors: Errors = {};
+    const { errors, body } = readTransaction(input, accounts);
+    setErrors(errors);
+    if (!body) return;
 
-    if (!accountId) nextErrors.accountId = messages.errors.select;
-    if (!parsedAmount || parsedAmount < 0) {
-      nextErrors.amount = messages.errors.amount;
-    }
-    if (isTransfer && !toAccountId) {
-      nextErrors.toAccountId = messages.errors.select;
-    } else if (isTransfer && toAccountId === accountId) {
-      nextErrors.toAccountId = messages.errors.sameAccount;
-    }
-    if (needsToAmount && (!parsedToAmount || parsedToAmount < 0)) {
-      nextErrors.toAmount = messages.errors.amount;
-    }
-    setErrors(nextErrors);
-    if (Object.keys(nextErrors).length > 0) return;
-
-    const body = {
-      type,
-      accountId,
-      amount: parsedAmount,
-      occurredOn,
-      description,
-      ...(isTransfer
-        ? { toAccountId, ...(needsToAmount && { toAmount: parsedToAmount }) }
-        : { categoryId: categoryId || null }),
-    };
     const saved = transaction
       ? await mutate({
           method: "PUT",
@@ -204,15 +183,15 @@ export function TransactionForm({
         )}
         <AmountField
           label={t.amount}
-          currency={currency}
+          currency={currencyOf(accounts, accountId)}
           value={amount}
           onChange={setAmount}
           error={errors.amount}
         />
-        {needsToAmount && (
+        {needsToAmount(input, accounts) && (
           <AmountField
             label={t.toAmount}
-            currency={toCurrency}
+            currency={currencyOf(accounts, toAccountId)}
             value={toAmount}
             onChange={setToAmount}
             error={errors.toAmount}

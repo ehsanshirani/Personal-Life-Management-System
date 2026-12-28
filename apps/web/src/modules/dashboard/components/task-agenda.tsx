@@ -1,9 +1,9 @@
 "use client";
 
-import messages from "@/messages/fa.json";
-import type { IsoDate } from "@/modules/calendar/jalali";
+import messages from "@plms/shared/messages";
+import type { IsoDate } from "@plms/shared/calendar/jalali";
 import { TaskItem } from "@/modules/tasks/components/task-item";
-import { toggleTask, type Task } from "@/modules/tasks/types";
+import { toggleTask, type Task } from "@plms/shared/tasks/types";
 import { FormError } from "@/shared/components/dialog";
 import { card } from "@/shared/components/styles";
 import { useMutation } from "@/shared/use-mutation";

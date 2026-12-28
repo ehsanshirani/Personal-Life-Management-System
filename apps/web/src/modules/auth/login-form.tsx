@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import messages from "@/messages/fa.json";
+import messages from "@plms/shared/messages";
 import { Form, TextField } from "@/shared/components/form";
 import { useMutation } from "@/shared/use-mutation";
 import { reloadTo } from "./reload-to";

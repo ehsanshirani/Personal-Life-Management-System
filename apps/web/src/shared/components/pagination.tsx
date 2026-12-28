@@ -1,6 +1,6 @@
 import Link from "next/link";
-import messages from "@/messages/fa.json";
-import { toPersianDigits } from "@/shared/digits";
+import messages from "@plms/shared/messages";
+import { toPersianDigits } from "@plms/shared/digits";
 import { secondaryButton } from "./styles";
 
 interface PaginationProps {

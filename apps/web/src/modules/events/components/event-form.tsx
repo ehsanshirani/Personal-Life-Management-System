@@ -1,14 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import messages from "@/messages/fa.json";
+import messages from "@plms/shared/messages";
 import {
   addDays,
   CALENDAR_SYSTEMS,
   daysBetween,
   type CalendarSystem,
-} from "@/modules/calendar/calendar-system";
-import { TIME_ZONE, type IsoDate } from "@/modules/calendar/jalali";
+} from "@plms/shared/calendar/calendar-system";
+import { TIME_ZONE, type IsoDate } from "@plms/shared/calendar/jalali";
 import {
   JalaliDateField,
   OptionalJalaliDateField,
@@ -22,14 +22,14 @@ import {
   TextField,
   TimeField,
 } from "@/shared/components/form";
-import { toPersianDigits } from "@/shared/digits";
+import { toPersianDigits } from "@plms/shared/digits";
 import { useMutation } from "@/shared/use-mutation";
 import {
   FREQUENCIES,
   isCalendarDependent,
   type Frequency,
   type PersonalEvent,
-} from "../types";
+} from "@plms/shared/events/types";
 
 const t = messages.events;
 const INTERVALS = Array.from({ length: 12 }, (_, index) => index + 1);

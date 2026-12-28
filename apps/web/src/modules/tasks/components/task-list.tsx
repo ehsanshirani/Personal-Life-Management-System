@@ -1,12 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import messages from "@/messages/fa.json";
-import type { IsoDate } from "@/modules/calendar/jalali";
+import messages from "@plms/shared/messages";
+import type { IsoDate } from "@plms/shared/calendar/jalali";
 import { DeleteDialog, FormError } from "@/shared/components/dialog";
 import { card, primaryButton, quietButton } from "@/shared/components/styles";
 import { useMutation } from "@/shared/use-mutation";
-import { toggleTask, type Task, type TaskView } from "../types";
+import { toggleTask, type Task, type TaskView } from "@plms/shared/tasks/types";
 import { TaskForm } from "./task-form";
 import { TaskItem } from "./task-item";
 

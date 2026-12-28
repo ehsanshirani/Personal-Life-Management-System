@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import messages from "@/messages/fa.json";
-import type { IsoDate } from "@/modules/calendar/jalali";
+import messages from "@plms/shared/messages";
+import type { IsoDate } from "@plms/shared/calendar/jalali";
 import { OptionalJalaliDateField } from "@/modules/calendar/jalali-date-field";
 import { ReminderField } from "@/modules/reminders/components/reminder-field";
 import { Dialog } from "@/shared/components/dialog";
@@ -14,7 +14,7 @@ import {
   type Task,
   type TaskPriority,
   type TaskStatus,
-} from "../types";
+} from "@plms/shared/tasks/types";
 
 const t = messages.tasks;
 

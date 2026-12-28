@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Vazirmatn } from "next/font/google";
-import messages from "@/messages/fa.json";
+import messages from "@plms/shared/messages";
 import "./globals.css";
 
 const vazirmatn = Vazirmatn({

@@ -3,7 +3,8 @@
   "version": "0.1.0",
   "private": true,
   "workspaces": [
-    "apps/*"
+    "apps/*",
+    "packages/*"
   ],
   "scripts": {
     "db:up": "docker compose up -d --wait",
@@ -17,6 +18,6 @@
     "build": "npm run build --workspaces --if-present",
     "lint": "npm run lint --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
-    "test": "npm run test --workspace api --workspace web && npm run test:e2e --workspace api"
+    "test": "npm run test --workspace @plms/shared --workspace api --workspace web --workspace mobile && npm run test:e2e --workspace api"
   }
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, type ReactNode } from "react";
-import messages from "@/messages/fa.json";
+import messages from "@plms/shared/messages";
 import { useMutation } from "@/shared/use-mutation";
 import { dangerButton, secondaryButton } from "./styles";
 

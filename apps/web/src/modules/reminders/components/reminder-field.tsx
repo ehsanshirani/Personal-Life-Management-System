@@ -1,8 +1,12 @@
 "use client";
 
-import messages from "@/messages/fa.json";
+import messages from "@plms/shared/messages";
 import { CheckboxField } from "@/shared/components/form";
-import { ALL_DAY_REMINDERS, formatOffset, TIMED_REMINDERS } from "../types";
+import {
+  ALL_DAY_REMINDERS,
+  formatOffset,
+  TIMED_REMINDERS,
+} from "@plms/shared/reminders/types";
 
 interface ReminderFieldProps {
   /** Minutes before the start. */

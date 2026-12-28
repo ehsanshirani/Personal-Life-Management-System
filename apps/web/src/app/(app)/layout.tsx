@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import messages from "@/messages/fa.json";
+import messages from "@plms/shared/messages";
 import { LogoutButton } from "@/modules/auth/logout-button";
 import { ReminderBadge } from "@/modules/reminders/components/reminder-badge";
 import { NavLinks } from "@/shared/components/nav-links";

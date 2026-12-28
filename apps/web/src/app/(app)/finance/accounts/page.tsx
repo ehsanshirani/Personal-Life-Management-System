@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import messages from "@/messages/fa.json";
+import messages from "@plms/shared/messages";
 import { AccountList } from "@/modules/finance/components/account-list";
 import { getAccounts } from "@/modules/finance/queries";
 import { PageFrame } from "@/shared/components/page-frame";

@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import { io } from "next/cache";
 import Link from "next/link";
-import messages from "@/messages/fa.json";
+import messages from "@plms/shared/messages";
 import {
   fromIsoDate,
   monthKey,
   monthRange,
   parseMonthKey,
   today,
-} from "@/modules/calendar/jalali";
+} from "@plms/shared/calendar/jalali";
 import { MonthNav } from "@/modules/calendar/month-nav";
 import { AccountBalances } from "@/modules/finance/components/account-balances";
 import { Money } from "@/modules/finance/components/money";
@@ -21,7 +21,7 @@ import {
   getTransactions,
 } from "@/modules/finance/queries";
 import { transactionsHref } from "@/modules/finance/transaction-filter";
-import type { CurrencySummary } from "@/modules/finance/types";
+import type { CurrencySummary } from "@plms/shared/finance/types";
 import { PageFrame } from "@/shared/components/page-frame";
 import { card, secondaryButton } from "@/shared/components/styles";
 

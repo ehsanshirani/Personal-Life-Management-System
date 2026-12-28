@@ -1,5 +1,5 @@
-import messages from "@/messages/fa.json";
-import type { CurrencySummary } from "../types";
+import messages from "@plms/shared/messages";
+import type { CurrencySummary } from "@plms/shared/finance/types";
 import { Money } from "./money";
 
 const TOTALS = [

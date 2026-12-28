@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { io } from "next/cache";
 import Link from "next/link";
-import messages from "@/messages/fa.json";
+import messages from "@plms/shared/messages";
 import {
   CALENDAR_SYSTEMS,
   fromIsoDate,
@@ -10,8 +10,8 @@ import {
   parseMonthKey,
   type CalendarMonth,
   type CalendarSystem,
-} from "@/modules/calendar/calendar-system";
-import { monthKey, today } from "@/modules/calendar/jalali";
+} from "@plms/shared/calendar/calendar-system";
+import { monthKey, today } from "@plms/shared/calendar/jalali";
 import { MonthNav } from "@/modules/calendar/month-nav";
 import { CalendarView } from "@/modules/events/components/calendar-view";
 import { getEvents } from "@/modules/events/queries";

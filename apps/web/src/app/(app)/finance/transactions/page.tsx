@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { io } from "next/cache";
 import Link from "next/link";
-import messages from "@/messages/fa.json";
-import { fromIsoDate, monthRange, today } from "@/modules/calendar/jalali";
+import messages from "@plms/shared/messages";
+import { fromIsoDate, monthRange, today } from "@plms/shared/calendar/jalali";
 import { MonthNav } from "@/modules/calendar/month-nav";
 import { TransactionFilters } from "@/modules/finance/components/transaction-filters";
 import { TransactionList } from "@/modules/finance/components/transaction-list";
@@ -18,7 +18,7 @@ import {
 import { PageFrame } from "@/shared/components/page-frame";
 import { Pagination } from "@/shared/components/pagination";
 import { quietButton } from "@/shared/components/styles";
-import { toPersianDigits } from "@/shared/digits";
+import { toPersianDigits } from "@plms/shared/digits";
 
 const t = messages.transactions;
 const PAGE_SIZE = 50;

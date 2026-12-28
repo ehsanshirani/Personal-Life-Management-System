@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, type ChangeEvent, type FormEvent, type ReactNode } from "react";
-import messages from "@/messages/fa.json";
+import messages from "@plms/shared/messages";
 import { FormError } from "./dialog";
 import { control, primaryButton, secondaryButton } from "./styles";
 

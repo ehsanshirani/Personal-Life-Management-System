@@ -1,0 +1,48 @@
+import { addDays } from "@plms/shared/calendar/calendar-system";
+import {
+  fromIsoDate,
+  monthRange,
+  TIME_ZONE,
+  today,
+} from "@plms/shared/calendar/jalali";
+import type { EventRange } from "@plms/shared/events/types";
+import type { Account, Summary } from "@plms/shared/finance/types";
+import type { ReminderList } from "@plms/shared/reminders/types";
+import type { TaskPage } from "@plms/shared/tasks/types";
+import type { Api } from "@/api/client";
+
+const EVENT_DAYS = 7;
+/** For each of overdue and today, so that one cannot hide the other. */
+const TASK_LIMIT = 5;
+
+export async function loadDashboard(api: Api) {
+  const date = today();
+  const tasks = (view: "overdue" | "today") =>
+    api.get<TaskPage>("/tasks", { view, today: date, limit: TASK_LIMIT });
+  const [reminders, overdue, dueToday, events, accounts, summary] =
+    await Promise.all([
+      api.get<ReminderList>("/reminders", { timeZone: TIME_ZONE }),
+      tasks("overdue"),
+      tasks("today"),
+      api.get<EventRange>("/events", {
+        from: date,
+        to: addDays(date, EVENT_DAYS - 1),
+        timeZone: TIME_ZONE,
+      }),
+      api.get<Account[]>("/finance/accounts"),
+      api.get<Summary>("/finance/summary", monthRange(fromIsoDate(date))),
+    ]);
+  const items = [...overdue.items, ...dueToday.items];
+  return {
+    date,
+    dueReminders: reminders.due,
+    tasks: items,
+    hiddenTasks: overdue.total + dueToday.total - items.length,
+    events,
+    hasAccounts: accounts.length > 0,
+    accounts: accounts.filter((account) => !account.archived),
+    summary,
+  };
+}
+
+export type DashboardData = Awaited<ReturnType<typeof loadDashboard>>;

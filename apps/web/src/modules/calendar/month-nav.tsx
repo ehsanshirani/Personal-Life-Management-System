@@ -1,8 +1,11 @@
 import Link from "next/link";
-import messages from "@/messages/fa.json";
+import messages from "@plms/shared/messages";
 import { quietButton } from "@/shared/components/styles";
-import { formatMonth, type CalendarSystem } from "./calendar-system";
-import { shiftMonth, type JalaliMonth } from "./jalali";
+import {
+  formatMonth,
+  type CalendarSystem,
+} from "@plms/shared/calendar/calendar-system";
+import { shiftMonth, type JalaliMonth } from "@plms/shared/calendar/jalali";
 
 interface MonthNavProps {
   month: JalaliMonth;

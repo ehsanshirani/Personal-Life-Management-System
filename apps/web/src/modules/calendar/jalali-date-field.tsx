@@ -1,19 +1,19 @@
 "use client";
 
-import messages from "@/messages/fa.json";
+import messages from "@plms/shared/messages";
 import {
   control,
   quietButton,
   secondaryButton,
 } from "@/shared/components/styles";
-import { toPersianDigits } from "@/shared/digits";
+import { toPersianDigits } from "@plms/shared/digits";
 import {
   daysInMonth,
   fromIsoDate,
   toIsoDate,
   type IsoDate,
   type JalaliDate,
-} from "./jalali";
+} from "@plms/shared/calendar/jalali";
 
 const YEARS_AROUND = 10;
 

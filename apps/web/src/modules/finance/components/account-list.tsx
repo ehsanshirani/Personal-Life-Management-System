@@ -1,19 +1,19 @@
 "use client";
 
 import { useState } from "react";
-import messages from "@/messages/fa.json";
+import messages from "@plms/shared/messages";
 import { DeleteDialog, Dialog, FormError } from "@/shared/components/dialog";
 import { Form, SelectField, TextField } from "@/shared/components/form";
 import { card, primaryButton, quietButton } from "@/shared/components/styles";
 import { useMutation } from "@/shared/use-mutation";
-import { parseAmount, toAmountInput } from "../money";
+import { parseAmount, toAmountInput } from "@plms/shared/finance/money";
 import {
   ACCOUNT_TYPES,
   CURRENCIES,
   type Account,
   type AccountType,
   type Currency,
-} from "../types";
+} from "@plms/shared/finance/types";
 import { AmountField } from "./amount-field";
 import { Money } from "./money";
 

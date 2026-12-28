@@ -1,6 +1,6 @@
-import messages from "@/messages/fa.json";
-import { formatAmount } from "../money";
-import type { Currency } from "../types";
+import messages from "@plms/shared/messages";
+import { formatAmount } from "@plms/shared/finance/money";
+import type { Currency } from "@plms/shared/finance/types";
 
 interface MoneyProps {
   amount: number;

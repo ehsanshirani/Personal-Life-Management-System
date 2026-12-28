@@ -2,19 +2,20 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import messages from "@/messages/fa.json";
+import messages from "@plms/shared/messages";
 import {
   formatDate,
   fromIsoDate,
   weekdayOf,
   type CalendarMonth,
   type CalendarSystem,
-} from "@/modules/calendar/calendar-system";
-import type { IsoDate } from "@/modules/calendar/jalali";
-import { tasksHref, type Task } from "@/modules/tasks/types";
+} from "@plms/shared/calendar/calendar-system";
+import type { IsoDate } from "@plms/shared/calendar/jalali";
+import { tasksHref } from "@/modules/tasks/href";
+import type { Task } from "@plms/shared/tasks/types";
 import { DeleteDialog } from "@/shared/components/dialog";
 import { card, primaryButton, quietButton } from "@/shared/components/styles";
-import { toPersianDigits } from "@/shared/digits";
+import { toPersianDigits } from "@plms/shared/digits";
 import {
   formatRecurrence,
   formatTime,
@@ -22,7 +23,7 @@ import {
   type EventRange,
   type Occurrence,
   type PersonalEvent,
-} from "../types";
+} from "@plms/shared/events/types";
 import { EventForm } from "./event-form";
 
 const t = messages.events;

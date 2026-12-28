@@ -1,6 +1,6 @@
 "use client";
 
-import messages from "@/messages/fa.json";
+import messages from "@plms/shared/messages";
 import { quietButton } from "@/shared/components/styles";
 import { useMutation } from "@/shared/use-mutation";
 import { reloadTo } from "./reload-to";

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import messages from "@/messages/fa.json";
+import messages from "@plms/shared/messages";
 import { LoginForm } from "@/modules/auth/login-form";
 import { card } from "@/shared/components/styles";
 

@@ -1,7 +1,12 @@
 import "server-only";
-import type { IsoDate } from "@/modules/calendar/jalali";
+import type { IsoDate } from "@plms/shared/calendar/jalali";
 import { apiGet } from "@/shared/api";
-import type { Account, Category, Summary, TransactionPage } from "./types";
+import type {
+  Account,
+  Category,
+  Summary,
+  TransactionPage,
+} from "@plms/shared/finance/types";
 
 export const getAccounts = () => apiGet<Account[]>("/finance/accounts");
 

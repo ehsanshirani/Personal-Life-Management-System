@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import messages from "@/messages/fa.json";
+import messages from "@plms/shared/messages";
 import { DueReminders } from "@/modules/reminders/components/due-reminders";
 import { ReminderText } from "@/modules/reminders/components/reminder-text";
 import { getReminders } from "@/modules/reminders/queries";
-import { formatInstant } from "@/modules/reminders/types";
+import { formatInstant } from "@plms/shared/reminders/types";
 import { PageFrame } from "@/shared/components/page-frame";
 import { card } from "@/shared/components/styles";
 

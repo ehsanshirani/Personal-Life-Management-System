@@ -1,12 +1,16 @@
 "use client";
 
 import { useState } from "react";
-import messages from "@/messages/fa.json";
+import messages from "@plms/shared/messages";
 import { DeleteDialog, Dialog, FormError } from "@/shared/components/dialog";
 import { Form, SelectField, TextField } from "@/shared/components/form";
 import { card, primaryButton, quietButton } from "@/shared/components/styles";
 import { useMutation } from "@/shared/use-mutation";
-import { CATEGORY_KINDS, type Category, type CategoryKind } from "../types";
+import {
+  CATEGORY_KINDS,
+  type Category,
+  type CategoryKind,
+} from "@plms/shared/finance/types";
 
 const t = messages.categories;
 

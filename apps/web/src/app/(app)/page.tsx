@@ -2,18 +2,18 @@ import type { Metadata } from "next";
 import { io } from "next/cache";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import messages from "@/messages/fa.json";
+import messages from "@plms/shared/messages";
 import {
   addDays,
   formatDate,
   weekdayOf,
-} from "@/modules/calendar/calendar-system";
+} from "@plms/shared/calendar/calendar-system";
 import {
   formatMonth,
   fromIsoDate,
   monthRange,
   today,
-} from "@/modules/calendar/jalali";
+} from "@plms/shared/calendar/jalali";
 import { EventAgenda } from "@/modules/dashboard/components/event-agenda";
 import { QuickAdd } from "@/modules/dashboard/components/quick-add";
 import { TaskAgenda } from "@/modules/dashboard/components/task-agenda";
@@ -28,10 +28,10 @@ import {
 import { DueReminders } from "@/modules/reminders/components/due-reminders";
 import { getReminders } from "@/modules/reminders/queries";
 import { getTasks } from "@/modules/tasks/queries";
-import { tasksHref } from "@/modules/tasks/types";
+import { tasksHref } from "@/modules/tasks/href";
 import { PageFrame } from "@/shared/components/page-frame";
 import { card, primaryButton, quietButton } from "@/shared/components/styles";
-import { toPersianDigits } from "@/shared/digits";
+import { toPersianDigits } from "@plms/shared/digits";
 
 const t = messages.dashboard;
 const EVENT_DAYS = 7;

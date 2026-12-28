@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import messages from "@/messages/fa.json";
+import messages from "@plms/shared/messages";
 import { card, primaryButton } from "@/shared/components/styles";
 
 interface ErrorProps {

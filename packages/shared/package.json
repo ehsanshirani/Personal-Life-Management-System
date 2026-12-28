@@ -1,0 +1,22 @@
+{
+  "name": "@plms/shared",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./messages": "./src/messages/fa.json",
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "jalaali-js": "^2.0.1"
+  },
+  "devDependencies": {
+    "@types/jalaali-js": "^1.2.0",
+    "typescript": "^5",
+    "vitest": "^5.1.2"
+  }
+}

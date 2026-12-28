@@ -1,9 +1,9 @@
 "use client";
 
-import messages from "@/messages/fa.json";
+import messages from "@plms/shared/messages";
 import { TextField } from "@/shared/components/form";
-import { parseAmount } from "../money";
-import type { Currency } from "../types";
+import { parseAmount } from "@plms/shared/finance/money";
+import type { Currency } from "@plms/shared/finance/types";
 import { Money } from "./money";
 
 interface AmountFieldProps {

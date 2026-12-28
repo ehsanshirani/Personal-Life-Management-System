@@ -11,14 +11,13 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "jalaali-js": "^2.0.1",
+    "@plms/shared": "*",
     "next": "16.5.3",
     "react": "19.3.0",
     "react-dom": "19.3.0"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
-    "@types/jalaali-js": "^1.2.0",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",

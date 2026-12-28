@@ -1,15 +1,16 @@
 import type { Metadata } from "next";
 import { io } from "next/cache";
 import Link from "next/link";
-import messages from "@/messages/fa.json";
-import { today } from "@/modules/calendar/jalali";
+import messages from "@plms/shared/messages";
+import { today } from "@plms/shared/calendar/jalali";
 import { TaskList } from "@/modules/tasks/components/task-list";
 import { getTasks } from "@/modules/tasks/queries";
-import { DEFAULT_VIEW, TASK_VIEWS, tasksHref } from "@/modules/tasks/types";
+import { tasksHref } from "@/modules/tasks/href";
+import { DEFAULT_VIEW, TASK_VIEWS } from "@plms/shared/tasks/types";
 import { PageFrame } from "@/shared/components/page-frame";
 import { Pagination } from "@/shared/components/pagination";
 import { quietButton } from "@/shared/components/styles";
-import { toPersianDigits } from "@/shared/digits";
+import { toPersianDigits } from "@plms/shared/digits";
 import { parsePage } from "@/shared/parse-page";
 
 const t = messages.tasks;

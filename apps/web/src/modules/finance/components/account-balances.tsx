@@ -1,5 +1,5 @@
 import { card } from "@/shared/components/styles";
-import type { Account } from "../types";
+import type { Account } from "@plms/shared/finance/types";
 import { Money } from "./money";
 
 export function AccountBalances({ accounts }: { accounts: Account[] }) {
