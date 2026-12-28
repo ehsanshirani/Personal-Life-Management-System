@@ -1,0 +1,118 @@
+name: plms-production
+
+x-service: &service
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+  logging:
+    options: { max-size: 10m, max-file: "3" }
+
+x-api: &api
+  <<: *service
+  image: plms-api
+  init: true
+  environment: &api-environment
+    DATABASE_URL: postgresql://plms:${POSTGRES_PASSWORD:?Set it in deploy/.env}@postgres:5432/plms
+    CORS_ORIGINS: https://${DOMAIN:?Set it in deploy/.env}
+
+services:
+  # The only service that is reachable from outside.
+  proxy:
+    <<: *service
+    image: caddy:2-alpine
+    environment:
+      DOMAIN: ${DOMAIN}
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+      - "${HTTPS_PORT:-443}:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # Holds the certificates.
+      - caddy-data:/data
+      - caddy-config:/config
+    networks: [public, app]
+    depends_on:
+      api: { condition: service_healthy }
+      web: { condition: service_healthy }
+
+  web:
+    <<: *service
+    image: plms-web
+    init: true
+    build:
+      context: ..
+      dockerfile: apps/web/Dockerfile
+    networks: [app]
+
+  api:
+    <<: *api
+    build:
+      context: ..
+      dockerfile: apps/api/Dockerfile
+    networks: [app, database]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+  # Runs once at each start and then exits.
+  migrate:
+    <<: *api
+    restart: "no"
+    command: ["node", "dist/cli/migrate.js"]
+    healthcheck: { disable: true }
+    networks: [database]
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  postgres:
+    <<: *service
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: plms
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: plms
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    networks: [database]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "plms", "-d", "plms", "-h", "127.0.0.1"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  backup:
+    <<: *service
+    image: postgres:18-alpine
+    init: true
+    entrypoint: ["sh", "/scripts/schedule.sh"]
+    environment:
+      PGHOST: postgres
+      PGUSER: plms
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: plms
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-30}
+    volumes:
+      - ./backup:/scripts:ro
+      - ./backups:/backups
+    networks: [database]
+    depends_on:
+      # Otherwise the first backup of a new server would be empty.
+      migrate: { condition: service_completed_successfully }
+    healthcheck:
+      # Unhealthy when the newest backup is more than 26 hours old.
+      test:
+        ["CMD-SHELL", "find /backups -name '*.dump' -mmin -1560 | grep -q ."]
+      interval: 10m
+      start_period: 2m
+      start_interval: 5s
+
+networks:
+  public:
+  app:
+    internal: true
+  database:
+    internal: true
+
+volumes:
+  postgres-data:
+  caddy-data:
+  caddy-config:

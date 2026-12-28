@@ -11,6 +11,7 @@ One place to manage your time, money, and life.
 - [ADR 0006: Reminders](docs/decisions/0006-reminders.md)
 - [ADR 0007: Authentication](docs/decisions/0007-authentication.md)
 - [ADR 0008: Mobile app and shared package](docs/decisions/0008-mobile-app.md)
+- [ADR 0009: Deployment](docs/decisions/0009-deployment.md)
 
 ## Structure
 
@@ -133,6 +134,10 @@ To run it on a phone in the same network:
 The connection is not encrypted, so use this only on a network you trust.
 
 For a preview in the browser, add `http://localhost:8081` to `CORS_ORIGINS` of the API and run `npm run web --workspace mobile`.
+
+## Server
+
+`deploy` holds the setup for a server, with HTTPS and daily backups. See [Running on a server](docs/deployment.md).
 
 ## Database
 

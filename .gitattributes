@@ -1,0 +1,4 @@
+# These run on Linux, also when the checkout is on Windows.
+*.sh text eol=lf
+Dockerfile text eol=lf
+Caddyfile text eol=lf
