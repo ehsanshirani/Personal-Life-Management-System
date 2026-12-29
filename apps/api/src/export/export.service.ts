@@ -5,7 +5,7 @@ import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { alias } from 'drizzle-orm/pg-core';
 import { accounts, categories, transactions } from '../db/schema.js';
 import type { ExportRange } from './export.schemas.js';
-import { exportedTables } from './exported-tables.js';
+import { exportedTables, FILE_VERSION } from './exported-tables.js';
 import { toTransactionsCsv } from './transactions-csv.js';
 
 const toAccounts = alias(accounts, 'to_accounts');
@@ -27,7 +27,7 @@ export class ExportService {
             .where(eq(owner, ownerId))
             .orderBy(asc(columns.createdAt), asc(columns.id));
         }
-        return { version: 1, exportedAt: new Date(), ...data };
+        return { version: FILE_VERSION, exportedAt: new Date(), ...data };
       },
       { isolationLevel: 'repeatable read', accessMode: 'read only' },
     );

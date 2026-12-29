@@ -1,12 +1,16 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import type { IsoDate } from "@plms/shared/calendar/jalali";
 import messages from "@plms/shared/messages";
+import { formatTags } from "@plms/shared/notes/tags";
 import {
   formatTaskDetails,
   isOverdue,
   type Task,
 } from "@plms/shared/tasks/types";
+import { useState } from "react";
 import { Pressable, View } from "react-native";
+import { Button } from "@/ui/button";
+import { CheckboxField } from "@/ui/fields";
 import { Text } from "@/ui/text";
 import { TOUCH, useColors } from "@/ui/theme";
 
@@ -19,6 +23,8 @@ interface TaskRowProps {
   onToggle: (done: boolean) => void;
   /** Says what the row is in a list with other things. */
   kind?: string;
+  /** Without it, the row shows only the progress of a checklist. */
+  onTick?: (index: number, done: boolean) => void;
 }
 
 export function TaskRow({
@@ -27,11 +33,13 @@ export function TaskRow({
   disabled,
   onToggle,
   kind,
+  onTick,
 }: TaskRowProps) {
   const colors = useColors();
+  const [showSteps, setShowSteps] = useState(false);
   const checked = task.status === "done";
   const isClosed = checked || task.status === "canceled";
-  const details = [kind, formatTaskDetails(task)]
+  const details = [kind, formatTaskDetails(task), formatTags(task.tags)]
     .filter(Boolean)
     .join(" \u00b7 ");
 
@@ -39,7 +47,8 @@ export function TaskRow({
     <View
       style={{
         flexDirection: "row",
-        alignItems: "center",
+        // The box stays beside the title when the checklist opens.
+        alignItems: showSteps ? "flex-start" : "center",
         paddingVertical: 8,
         paddingStart: 4,
         paddingEnd: 16,
@@ -83,6 +92,29 @@ export function TaskRow({
             )}
             {details}
           </Text>
+        )}
+        {onTick && task.checklist.length > 0 && (
+          <>
+            <View style={{ alignItems: "flex-start" }}>
+              <Button
+                variant="quiet"
+                label={t.steps}
+                accessibilityLabel={`${t.steps}: ${task.title}`}
+                accessibilityState={{ expanded: showSteps }}
+                aria-expanded={showSteps}
+                onPress={() => setShowSteps(!showSteps)}
+              />
+            </View>
+            {showSteps &&
+              task.checklist.map((item, index) => (
+                <CheckboxField
+                  key={index}
+                  label={item.text}
+                  checked={item.done}
+                  onChange={(done) => !disabled && onTick(index, done)}
+                />
+              ))}
+          </>
         )}
       </View>
     </View>

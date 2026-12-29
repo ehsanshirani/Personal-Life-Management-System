@@ -13,6 +13,7 @@ const light = {
   income: "#166b3a",
   expense: "#b3261e",
   danger: "#b3261e",
+  holiday: "#b3261e",
 };
 
 export type Colors = typeof light;
@@ -29,6 +30,7 @@ const dark: Colors = {
   income: "#7ed79f",
   expense: "#ffa199",
   danger: "#ffa199",
+  holiday: "#ffa199",
 };
 
 export function useColors(): Colors {

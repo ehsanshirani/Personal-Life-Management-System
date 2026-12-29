@@ -7,6 +7,8 @@ export interface LocalDateTime {
 }
 
 const DAY = 86_400_000;
+/** Names are accepted in any case, so there are more of them than zones. */
+const MAX_FORMATTERS = 500;
 const formatters = new Map<string, Intl.DateTimeFormat>();
 
 /** Throws a RangeError for an unknown zone. */
@@ -19,6 +21,7 @@ function formatterOf(timeZone: string): Intl.DateTimeFormat {
       dateStyle: 'short',
       timeStyle: 'medium',
     });
+    if (formatters.size >= MAX_FORMATTERS) formatters.clear();
     formatters.set(timeZone, formatter);
   }
   return formatter;

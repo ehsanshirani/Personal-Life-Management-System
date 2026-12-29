@@ -10,7 +10,7 @@ const tag = z
   .min(1)
   .max(50)
   .regex(/^[^,\u060c]*$/, 'must not contain a comma');
-const tags = z
+export const tags = z
   .array(tag)
   .overwrite((items) => [...new Set(items)])
   .max(20);

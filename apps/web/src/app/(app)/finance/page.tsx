@@ -21,6 +21,7 @@ import {
   getTransactions,
 } from "@/modules/finance/queries";
 import { transactionsHref } from "@/modules/finance/transaction-filter";
+import { ownAccounts } from "@plms/shared/finance/accounts";
 import type { CurrencySummary } from "@plms/shared/finance/types";
 import { PageFrame } from "@/shared/components/page-frame";
 import { card, secondaryButton } from "@/shared/components/styles";
@@ -54,7 +55,7 @@ async function Overview({
     getSummary(range),
     getTransactions({ ...range, limit: RECENT_LIMIT }),
   ]);
-  const openAccounts = accounts.filter((account) => !account.archived);
+  const openAccounts = ownAccounts(accounts);
 
   return (
     <div className="flex flex-col gap-10">

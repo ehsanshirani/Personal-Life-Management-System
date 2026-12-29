@@ -1,4 +1,5 @@
 import { today } from "@plms/shared/calendar/jalali";
+import { accountOptions } from "@plms/shared/finance/accounts";
 import {
   currencyOf,
   needsToAmount,
@@ -46,12 +47,9 @@ export function TransactionForm({
     setInput((current) => ({ ...current, ...part }));
 
   const isTransfer = input.type === "transfer";
-  const accountOptions = [
+  const accountChoices = [
     { value: "", label: t.choose },
-    ...accounts.map((account) => ({
-      value: account.id,
-      label: `${account.name} (${messages.currency[account.currency]})`,
-    })),
+    ...accountOptions(accounts),
   ];
   const categoryOptions = [
     { value: "", label: t.uncategorized },
@@ -90,7 +88,7 @@ export function TransactionForm({
         label={isTransfer ? t.fromAccount : t.account}
         value={input.accountId}
         onChange={(accountId) => change({ accountId })}
-        options={accountOptions}
+        options={accountChoices}
         error={errors.accountId}
       />
       {isTransfer && (
@@ -98,7 +96,7 @@ export function TransactionForm({
           label={t.toAccount}
           value={input.toAccountId}
           onChange={(toAccountId) => change({ toAccountId })}
-          options={accountOptions}
+          options={accountChoices}
           error={errors.toAccountId}
         />
       )}

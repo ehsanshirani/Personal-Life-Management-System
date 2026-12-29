@@ -1,6 +1,7 @@
 import { today } from "@plms/shared/calendar/jalali";
 import { toPersianDigits } from "@plms/shared/digits";
 import messages from "@plms/shared/messages";
+import { tickItem } from "@plms/shared/tasks/checklist";
 import {
   DEFAULT_VIEW,
   TASK_VIEWS,
@@ -11,7 +12,7 @@ import {
 import { router } from "expo-router";
 import { useCallback, useState } from "react";
 import { View } from "react-native";
-import type { Api } from "@/api/client";
+import type { Api, Change } from "@/api/client";
 import { loadPages, PAGE_SIZE } from "@/api/load-pages";
 import { useLoad } from "@/api/use-load";
 import { useMutation } from "@/api/use-mutation";
@@ -47,9 +48,14 @@ function TaskList({ view, onViewChange }: TaskListProps) {
   );
   const { data, failed, reload } = useLoad(load);
   const { mutate, pending, error } = useMutation();
+  // A tick sends the whole checklist. Until the tasks are loaded again, it
+  // would send the old one and undo the tick before it.
+  const [outdated, setOutdated] = useState<typeof data>();
 
-  async function toggle(task: Task, done: boolean) {
-    if (await mutate(toggleTask(task, done))) await reload();
+  async function send(change: Change) {
+    if (!(await mutate(change))) return;
+    setOutdated(data);
+    await reload();
   }
 
   return (
@@ -90,8 +96,9 @@ function TaskList({ view, onViewChange }: TaskListProps) {
                   key={task.id}
                   task={task}
                   today={data.date}
-                  disabled={pending}
-                  onToggle={(done) => toggle(task, done)}
+                  disabled={pending || outdated === data}
+                  onToggle={(done) => send(toggleTask(task, done))}
+                  onTick={(index, done) => send(tickItem(task, index, done))}
                 />
               ))}
             </Card>

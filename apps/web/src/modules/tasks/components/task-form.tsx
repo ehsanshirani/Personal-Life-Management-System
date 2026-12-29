@@ -2,19 +2,31 @@
 
 import { useState } from "react";
 import messages from "@plms/shared/messages";
-import type { IsoDate } from "@plms/shared/calendar/jalali";
+import {
+  today as currentDate,
+  type IsoDate,
+} from "@plms/shared/calendar/jalali";
+import { areTagsValid, formatTags, parseTags } from "@plms/shared/notes/tags";
 import { OptionalJalaliDateField } from "@/modules/calendar/jalali-date-field";
+import {
+  checkUntil,
+  readRecurrence,
+  RecurrenceFields,
+  toRecurrenceInput,
+} from "@/modules/calendar/recurrence-fields";
 import { ReminderField } from "@/modules/reminders/components/reminder-field";
 import { Dialog } from "@/shared/components/dialog";
 import { Form, SelectField, TextField } from "@/shared/components/form";
 import { useMutation } from "@/shared/use-mutation";
 import {
+  isOpen,
   TASK_PRIORITIES,
   TASK_STATUSES,
   type Task,
   type TaskPriority,
   type TaskStatus,
 } from "@plms/shared/tasks/types";
+import { ChecklistEditor } from "./checklist-editor";
 
 const t = messages.tasks;
 
@@ -43,13 +55,37 @@ export function TaskForm({
   const [startOn, setStartOn] = useState(task?.startOn ?? null);
   const [dueOn, setDueOn] = useState(task ? task.dueOn : defaultDueOn);
   const [reminders, setReminders] = useState(task?.reminders ?? []);
-  const [titleError, setTitleError] = useState<string>();
+  const [tagsText, setTagsText] = useState(() => formatTags(task?.tags ?? []));
+  const [checklist, setChecklist] = useState(task?.checklist ?? []);
+  const [repeat, setRepeat] = useState(() =>
+    toRecurrenceInput("jalali", task?.recurrence),
+  );
+  const [showMore, setShowMore] = useState(() => hasMore(task));
+  const [errors, setErrors] = useState<{
+    title?: string;
+    until?: string;
+    tags?: string;
+  }>({});
   const { mutate, pending, error } = useMutation();
   const datesReversed = startOn !== null && dueOn !== null && startOn > dueOn;
+  // A task that is open until this form closes it still passes its rule on.
+  const canRepeat =
+    dueOn !== null && (isOpen({ status }) || (task && isOpen(task)));
+  const recurrence = canRepeat ? readRecurrence(repeat) : null;
 
   async function submit() {
-    setTitleError(title.trim() ? undefined : messages.errors.required);
-    if (!title.trim() || datesReversed) return;
+    const tags = parseTags(tagsText);
+    const hasTitle = title.trim() !== "";
+    const hasValidTags = areTagsValid(tags);
+    const hasValidUntil =
+      !recurrence || dueOn === null || !checkUntil(repeat, dueOn);
+    setErrors({
+      ...(!hasTitle && { title: messages.errors.required }),
+      ...(!hasValidTags && { tags: messages.notes.tagsInvalid }),
+      ...(!hasValidUntil && { until: t.untilBeforeDue }),
+    });
+    if (datesReversed || !hasValidTags || !hasValidUntil) setShowMore(true);
+    if (datesReversed || !hasTitle || !hasValidTags || !hasValidUntil) return;
 
     const body = {
       title,
@@ -60,9 +96,16 @@ export function TaskForm({
       dueOn,
       // They count from the due date, so without one there is nothing to keep.
       reminders: dueOn === null ? [] : reminders,
+      tags,
+      checklist: checklist.filter((item) => item.text.trim()),
+      recurrence,
     };
     const saved = task
-      ? await mutate({ method: "PATCH", path: `/tasks/${task.id}`, body })
+      ? await mutate({
+          method: "PATCH",
+          path: `/tasks/${task.id}`,
+          body: { ...body, today: currentDate() },
+        })
       : await mutate({
           method: "POST",
           path: "/tasks",
@@ -84,7 +127,7 @@ export function TaskForm({
           label={t.name}
           value={title}
           onChange={setTitle}
-          error={titleError}
+          error={errors.title}
           maxLength={200}
         />
         <OptionalJalaliDateField
@@ -93,15 +136,6 @@ export function TaskForm({
           initial={startOn ?? today}
           onChange={setDueOn}
         />
-        <OptionalJalaliDateField
-          label={t.startOn}
-          value={startOn}
-          initial={dueOn !== null && dueOn < today ? dueOn : today}
-          onChange={setStartOn}
-        />
-        <p role="alert" className="text-sm text-danger empty:hidden">
-          {datesReversed && t.datesReversed}
-        </p>
         <div className="grid grid-cols-2 gap-4">
           <SelectField
             label={t.priority}
@@ -122,17 +156,75 @@ export function TaskForm({
             }))}
           />
         </div>
-        {dueOn !== null && (
-          <ReminderField allDay value={reminders} onChange={setReminders} />
+        {recurrence && status === "canceled" && (
+          <p role="status" className="text-sm text-subtle">
+            {t.cancelRepeatHint}
+          </p>
         )}
-        <TextField
-          multiline
-          label={t.description}
-          value={description}
-          onChange={setDescription}
-          maxLength={5000}
-        />
+        <details
+          open={showMore}
+          onToggle={(event) => setShowMore(event.currentTarget.open)}
+        >
+          <summary className="w-fit cursor-pointer py-3 text-sm font-medium">
+            {t.more}
+          </summary>
+          <div className="mt-2 flex flex-col gap-4">
+            <OptionalJalaliDateField
+              label={t.startOn}
+              value={startOn}
+              initial={dueOn !== null && dueOn < today ? dueOn : today}
+              onChange={setStartOn}
+            />
+            <p role="alert" className="text-sm text-danger empty:hidden">
+              {datesReversed && t.datesReversed}
+            </p>
+            {canRepeat && (
+              <RecurrenceFields
+                value={repeat}
+                onChange={setRepeat}
+                startOn={dueOn}
+                error={errors.until}
+              />
+            )}
+            {recurrence && (
+              <p className="text-sm text-subtle">{t.repeatHint}</p>
+            )}
+            {dueOn === null ? (
+              <p className="text-sm text-subtle">{t.needsDueOn}</p>
+            ) : (
+              <ReminderField allDay value={reminders} onChange={setReminders} />
+            )}
+            <ChecklistEditor value={checklist} onChange={setChecklist} />
+            <TextField
+              label={messages.notes.tags}
+              hint={messages.notes.tagsHint}
+              value={tagsText}
+              onChange={setTagsText}
+              error={errors.tags}
+              autoDir
+            />
+            <TextField
+              multiline
+              label={t.description}
+              value={description}
+              onChange={setDescription}
+              maxLength={5000}
+            />
+          </div>
+        </details>
       </Form>
     </Dialog>
   );
 }
+
+/** Fields that would be hidden must not hold something the user cannot see. */
+const hasMore = (task: Task | undefined) =>
+  task !== undefined &&
+  Boolean(
+    task.startOn ||
+    task.recurrence ||
+    task.reminders.length ||
+    task.checklist.length ||
+    task.tags.length ||
+    task.description,
+  );

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { isDebt } from "@plms/shared/finance/accounts";
 import messages from "@plms/shared/messages";
 import { AccountList } from "@/modules/finance/components/account-list";
 import { getAccounts } from "@/modules/finance/queries";
@@ -15,5 +16,8 @@ export default function AccountsPage() {
 }
 
 async function Accounts() {
-  return <AccountList accounts={await getAccounts()} />;
+  const accounts = await getAccounts();
+  return (
+    <AccountList accounts={accounts.filter((account) => !isDebt(account))} />
+  );
 }

@@ -5,6 +5,7 @@ import { toggleTask, type Task } from "@plms/shared/tasks/types";
 import { router } from "expo-router";
 import { View } from "react-native";
 import { AgendaRow } from "@/agenda/agenda-row";
+import { DayOccasions } from "@/agenda/day-occasions";
 import { loadAgenda } from "@/agenda/load-agenda";
 import { useLoad } from "@/api/use-load";
 import { useMutation } from "@/api/use-mutation";
@@ -39,9 +40,12 @@ export default function AgendaScreen() {
       {data?.days.length === 0 && <EmptyCard text={t.empty} />}
       {data?.days.map(({ date, items }) => (
         <View key={date} style={{ gap: 10 }}>
-          <Text size="large" weight="bold" accessibilityRole="header">
-            {formatDay(date, data.date)}
-          </Text>
+          <View>
+            <Text size="large" weight="bold" accessibilityRole="header">
+              {formatDay(date, data.date)}
+            </Text>
+            <DayOccasions day={date} />
+          </View>
           <Card>
             {items.map((item) => (
               <AgendaRow

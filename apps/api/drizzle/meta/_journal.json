@@ -64,6 +64,20 @@
       "when": 1798499929282,
       "tag": "0008_add_notes_and_budgets",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798502426292,
+      "tag": "0009_add_debts_and_task_details",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798505106550,
+      "tag": "0010_add_task_rule_start",
+      "breakpoints": true
     }
   ]
 }

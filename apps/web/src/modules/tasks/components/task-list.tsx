@@ -6,7 +6,9 @@ import type { IsoDate } from "@plms/shared/calendar/jalali";
 import { DeleteDialog, FormError } from "@/shared/components/dialog";
 import { card, primaryButton, quietButton } from "@/shared/components/styles";
 import { useMutation } from "@/shared/use-mutation";
+import { tickItem } from "@plms/shared/tasks/checklist";
 import { toggleTask, type Task, type TaskView } from "@plms/shared/tasks/types";
+import { TaskChecklist } from "./task-checklist";
 import { TaskForm } from "./task-form";
 import { TaskItem } from "./task-item";
 
@@ -18,13 +20,23 @@ type OpenDialog =
 interface TaskListProps {
   tasks: Task[];
   view: TaskView;
+  /** The list has only tasks with a chosen tag. */
+  isFiltered: boolean;
   today: IsoDate;
 }
 
-export function TaskList({ tasks, view, today }: TaskListProps) {
+export function TaskList({ tasks, view, isFiltered, today }: TaskListProps) {
   const [dialog, setDialog] = useState<OpenDialog>(null);
   const { mutate, pending, error } = useMutation();
+  // A tick sends the whole checklist. Until the page has refreshed, it would
+  // send the old one and undo the tick before it.
+  const [outdated, setOutdated] = useState<Task[]>();
+  const disabled = pending || outdated === tasks;
   const close = () => setDialog(null);
+
+  async function send(change: Parameters<typeof mutate>[0]) {
+    if (await mutate(change)) setOutdated(tasks);
+  }
 
   return (
     <div className="flex flex-col gap-4">
@@ -38,7 +50,9 @@ export function TaskList({ tasks, view, today }: TaskListProps) {
       <FormError message={error} />
 
       {tasks.length === 0 ? (
-        <p className={`${card} p-8 text-center text-subtle`}>{t.empty[view]}</p>
+        <p className={`${card} p-8 text-center text-subtle`}>
+          {isFiltered ? t.noResults : t.empty[view]}
+        </p>
       ) : (
         <ul className={`${card} divide-y divide-border`}>
           {tasks.map((task) => (
@@ -46,15 +60,8 @@ export function TaskList({ tasks, view, today }: TaskListProps) {
               key={task.id}
               task={task}
               today={today}
-              disabled={pending}
-              onToggle={(done) => mutate(toggleTask(task, done))}
-              description={
-                task.description && (
-                  <p className="text-sm whitespace-pre-line text-subtle wrap-anywhere">
-                    {task.description}
-                  </p>
-                )
-              }
+              disabled={disabled}
+              onToggle={(done) => send(toggleTask(task, done))}
               actions={
                 <div className="flex">
                   <button
@@ -75,7 +82,18 @@ export function TaskList({ tasks, view, today }: TaskListProps) {
                   </button>
                 </div>
               }
-            />
+            >
+              {task.description && (
+                <p className="text-sm whitespace-pre-line text-subtle wrap-anywhere">
+                  {task.description}
+                </p>
+              )}
+              <TaskChecklist
+                task={task}
+                disabled={disabled}
+                onTick={(index, done) => send(tickItem(task, index, done))}
+              />
+            </TaskItem>
           ))}
         </ul>
       )}
@@ -91,7 +109,7 @@ export function TaskList({ tasks, view, today }: TaskListProps) {
       {dialog?.kind === "delete" && (
         <DeleteDialog
           title={t.deleteTitle}
-          body={t.deleteBody}
+          body={dialog.task.recurrence ? t.deleteRepeatingBody : t.deleteBody}
           path={`/tasks/${dialog.task.id}`}
           onClose={close}
         />

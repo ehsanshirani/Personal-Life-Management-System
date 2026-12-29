@@ -1,0 +1,2 @@
+ALTER TABLE "tasks" ADD COLUMN "rule_start_on" date;--> statement-breakpoint
+ALTER TABLE "tasks" ADD CONSTRAINT "tasks_rule_start_matches_recurrence" CHECK (("tasks"."frequency" is null) = ("tasks"."rule_start_on" is null) and "tasks"."rule_start_on" <= "tasks"."due_on");

@@ -7,6 +7,7 @@ import {
   foreignKey,
   index,
   integer,
+  jsonb,
   pgEnum,
   pgTable,
   text,
@@ -65,7 +66,16 @@ const ownerId = uuid('owner_id')
   .references(() => users.id);
 
 export const currency = pgEnum('currency', ['IRR', 'USD', 'EUR']);
-export const accountType = pgEnum('account_type', ['bank', 'cash', 'wallet']);
+/**
+ * A debt account holds what a person or lender and the user owe each other:
+ * positive when they owe the user, negative when the user owes them.
+ */
+export const accountType = pgEnum('account_type', [
+  'bank',
+  'cash',
+  'wallet',
+  'debt',
+]);
 export const categoryKind = pgEnum('category_kind', ['income', 'expense']);
 export const transactionType = pgEnum('transaction_type', [
   'income',
@@ -315,11 +325,39 @@ export const tasks = pgTable(
     startOn: date('start_on', { mode: 'string' }),
     dueOn: date('due_on', { mode: 'string' }),
     completedAt: timestamp('completed_at', { withTimezone: true }),
+    tags: text()
+      .array()
+      .notNull()
+      .default(sql`'{}'`),
+    /** Small steps in the order of the user. Always read and saved as a whole. */
+    checklist: jsonb()
+      .$type<{ text: string; done: boolean }[]>()
+      .notNull()
+      .default([]),
+    /** Only an open task repeats: finishing it passes the rule on to the next one. */
+    ...recurrenceColumns,
+    /**
+     * The date that the rule counts from. A monthly task on the 31st comes
+     * back to the 31st, although the due date was the 30th in between.
+     */
+    ruleStartOn: date('rule_start_on', { mode: 'string' }),
     createdAt,
     updatedAt,
   },
   (table) => [
     check('tasks_dates_ordered', sql`${table.startOn} <= ${table.dueOn}`),
+    check(
+      'tasks_recurrence_is_complete',
+      sql`num_nulls(${table.frequency}, ${table.interval}, ${table.calendar}) in (0, 3) and (${table.until} is null or ${table.frequency} is not null)`,
+    ),
+    check(
+      'tasks_recurrence_is_valid',
+      sql`${table.interval} > 0 and ${table.until} >= ${table.dueOn} and (${table.frequency} is null or ${table.dueOn} is not null)`,
+    ),
+    check(
+      'tasks_rule_start_matches_recurrence',
+      sql`(${table.frequency} is null) = (${table.ruleStartOn} is null) and ${table.ruleStartOn} <= ${table.dueOn}`,
+    ),
     check(
       'tasks_completed_at_matches_status',
       sql`(${table.status} = 'done') = (${table.completedAt} is not null)`,

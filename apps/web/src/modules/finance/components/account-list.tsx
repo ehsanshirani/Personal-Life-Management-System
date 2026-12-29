@@ -126,6 +126,8 @@ interface AccountFormProps {
 }
 
 function AccountForm({ account, onClose }: AccountFormProps) {
+  // Chosen once per form, so that submitting again cannot create it twice.
+  const [newId] = useState(() => crypto.randomUUID());
   const [name, setName] = useState(account?.name ?? "");
   const [type, setType] = useState<AccountType>(account?.type ?? "bank");
   const [currency, setCurrency] = useState<Currency>(
@@ -156,7 +158,8 @@ function AccountForm({ account, onClose }: AccountFormProps) {
       : await mutate({
           method: "POST",
           path: "/finance/accounts",
-          body: { ...body, currency },
+          body: { id: newId, ...body, currency },
+          conflict: t.createConflict,
         });
     if (saved) onClose();
   }

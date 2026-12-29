@@ -14,6 +14,7 @@
   --income: #166b3a;
   --expense: #b3261e;
   --danger: #b3261e;
+  --holiday: #b3261e;
   --on-danger: #ffffff;
 }
 
@@ -31,6 +32,7 @@
     --income: #7ed79f;
     --expense: #ffa199;
     --danger: #ffa199;
+    --holiday: #ffa199;
     --on-danger: #2d0906;
   }
 }
@@ -48,6 +50,7 @@
   --color-income: var(--income);
   --color-expense: var(--expense);
   --color-danger: var(--danger);
+  --color-holiday: var(--holiday);
   --color-on-danger: var(--on-danger);
   --font-sans: var(--font-vazirmatn);
 }

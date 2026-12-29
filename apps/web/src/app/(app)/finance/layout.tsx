@@ -7,6 +7,7 @@ const LINKS = [
   { href: "/finance/planned", label: messages.nav.planned },
   { href: "/finance/budgets", label: messages.nav.budgets },
   { href: "/finance/reports", label: messages.nav.reports },
+  { href: "/finance/debts", label: messages.nav.debts },
   { href: "/finance/accounts", label: messages.nav.accounts },
   { href: "/finance/categories", label: messages.nav.categories },
 ];

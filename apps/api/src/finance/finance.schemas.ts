@@ -20,15 +20,36 @@ const name = z.string().trim().min(1).max(100);
 const amount = z.int().min(1).max(MAX_AMOUNT);
 const balance = z.int().min(-MAX_AMOUNT).max(MAX_AMOUNT);
 
-export const createAccountSchema = z.strictObject({
-  name,
-  type: z.enum(accountType.enumValues),
-  currency: z.enum(currency.enumValues),
-  openingBalance: balance.default(0),
+/** The money that made a new debt, from or to a normal account. */
+const firstTransferSchema = z.strictObject({
+  direction: z.enum(['lent', 'borrowed']),
+  accountId: z.uuid(),
+  /** As in every transfer: what leaves one account, and what arrives. */
+  amount,
+  toAmount: amount.optional(),
+  occurredOn: calendarDate,
 });
+export type FirstTransfer = z.infer<typeof firstTransferSchema>;
+
+export const createAccountSchema = z
+  .strictObject({
+    ...clientId,
+    name,
+    type: z.enum(accountType.enumValues),
+    currency: z.enum(currency.enumValues),
+    openingBalance: balance.default(0),
+    transfer: firstTransferSchema.optional(),
+  })
+  .refine(({ type, transfer }) => !transfer || type === 'debt', {
+    path: ['transfer'],
+    error: 'only a debt starts with a transfer',
+  });
 export type CreateAccount = z.infer<typeof createAccountSchema>;
 
-/** The currency is fixed, because it gives existing amounts their meaning. */
+/**
+ * The currency is fixed, because it gives existing amounts their meaning. The
+ * service also refuses a change between a debt and a normal account.
+ */
 export const updateAccountSchema = z
   .strictObject({
     name,

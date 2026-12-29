@@ -8,6 +8,11 @@ import { budgets, notes, users } from '../src/db/schema.js';
 import { createTestApp, type Agent } from './test-app.js';
 import { testDatabaseUrl } from './test-database.js';
 
+// Other tests run at the same time and can wait for the same lock.
+vi.hoisted(() => {
+  process.env.DATABASE_URL += '?application_name=export_test';
+});
+
 type Row = Record<string, unknown> & { id: string };
 type Data = Record<string, Row[]>;
 
@@ -136,8 +141,8 @@ describe('Export (e2e)', () => {
       ['accounts', 2],
       ['categories', 1],
       ['budgets', 1],
-      ['transactions', 3],
       ['plannedTransactions', 1],
+      ['transactions', 3],
       ['tasks', 1],
       ['events', 1],
       ['reminders', 1],
@@ -173,7 +178,7 @@ describe('Export (e2e)', () => {
       await vi.waitFor(
         async () => {
           const { rows } = await tx.execute(
-            sql`select 1 from pg_locks where relation = 'notes'::regclass and not granted`,
+            sql`select 1 from pg_locks join pg_stat_activity using (pid) where relation = 'notes'::regclass and not granted and application_name = 'export_test'`,
           );
           expect(rows).toHaveLength(1);
         },

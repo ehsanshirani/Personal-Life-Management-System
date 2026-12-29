@@ -6,6 +6,7 @@ import {
   today,
 } from "@plms/shared/calendar/jalali";
 import type { EventRange } from "@plms/shared/events/types";
+import { ownAccounts } from "@plms/shared/finance/accounts";
 import { dueSoon, type PlannedTransaction } from "@plms/shared/finance/planned";
 import type { Account, Summary } from "@plms/shared/finance/types";
 import type { ReminderList } from "@plms/shared/reminders/types";
@@ -45,7 +46,7 @@ export async function loadDashboard(api: Api) {
     hasAccounts: accounts.length > 0,
     /** Archived ones too, because a planned transaction can use one. */
     allAccounts: accounts,
-    accounts: accounts.filter((account) => !account.archived),
+    accounts: ownAccounts(accounts),
     summary,
   };
 }

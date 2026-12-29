@@ -10,7 +10,13 @@
 		-X-Powered-By
 	}
 
-	request_body {
+	# Only the file of a restore may be large.
+	@restore path /api/import
+	request_body @restore {
+		max_size 20MiB
+	}
+	@other not path /api/import
+	request_body @other {
 		max_size 1MB
 	}
 

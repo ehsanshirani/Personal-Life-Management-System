@@ -1,5 +1,6 @@
 import type { IsoDate } from "../calendar/jalali";
 import messages from "../messages/fa.json";
+import { ownAccounts } from "./accounts";
 import { parseAmount, toAmountInput } from "./money";
 import type { Account, Currency, Transaction, TransactionType } from "./types";
 
@@ -97,7 +98,7 @@ type Money = Pick<
 /** The form of a stored transaction, or an empty one. */
 export function toMoneyInput(accounts: Account[], stored?: Money): MoneyInput {
   if (!stored) {
-    const open = accounts.filter((account) => !account.archived);
+    const open = ownAccounts(accounts);
     return {
       type: "expense",
       accountId: open.length === 1 ? open[0].id : "",

@@ -17,6 +17,7 @@ import { isOpen } from "@plms/shared/finance/planned";
 import messages from "@plms/shared/messages";
 import { AgendaControls } from "@/modules/agenda/components/agenda-controls";
 import { AgendaRow } from "@/modules/agenda/components/agenda-row";
+import { DayOccasions } from "@/modules/agenda/components/day-occasions";
 import { ViewSwitch } from "@/modules/agenda/components/view-switch";
 import { agendaHref, calendarHref, parseKinds } from "@/modules/agenda/href";
 import { getEvents } from "@/modules/events/queries";
@@ -173,11 +174,14 @@ async function Agenda({
       )}
       {days.map((day) => (
         <section key={day.date} aria-labelledby={`day-${day.date}`}>
-          <h2 id={`day-${day.date}`} className="mb-2 font-bold">
-            {messages.calendar.weekdays[weekdayOf(day.date)]}{" "}
-            {formatDate(day.date)}
-            <NearDay day={day.date} today={date} />
-          </h2>
+          <div className="mb-2">
+            <h2 id={`day-${day.date}`} className="font-bold">
+              {messages.calendar.weekdays[weekdayOf(day.date)]}{" "}
+              {formatDate(day.date)}
+              <NearDay day={day.date} today={date} />
+            </h2>
+            <DayOccasions day={day.date} />
+          </div>
           <ul className={`${card} divide-y divide-border`}>
             {day.items.map((item) => (
               <AgendaRow

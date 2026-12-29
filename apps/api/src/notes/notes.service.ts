@@ -9,8 +9,8 @@ import { and, arrayContains, asc, count, desc, eq, sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { notes } from '../db/schema.js';
 import { badRequestOnCheck } from '../shared/database-errors.js';
+import { joined, matchesSearch } from '../shared/text-search.js';
 import type { CreateNote, ListNotes, UpdateNote } from './notes.schemas.js';
-import { matchesSearch } from './search.js';
 
 const publicColumns = {
   id: notes.id,
@@ -32,7 +32,7 @@ export class NotesService {
     const where = and(
       eq(notes.ownerId, ownerId),
       tag ? arrayContains(notes.tags, [tag]) : undefined,
-      matchesSearch(search),
+      matchesSearch(search, [notes.title, notes.body, joined(notes.tags)]),
     );
     const [items, total] = await Promise.all([
       this.db

@@ -16,8 +16,8 @@ interface TaskItemProps {
   today: IsoDate;
   disabled: boolean;
   onToggle: (done: boolean) => void;
-  /** Shown below the title and details. */
-  description?: ReactNode;
+  /** Shown below the title, details, and tags. */
+  children?: ReactNode;
   actions?: ReactNode;
 }
 
@@ -26,12 +26,12 @@ export function TaskItem({
   today,
   disabled,
   onToggle,
-  description,
+  children,
   actions,
 }: TaskItemProps) {
   const isClosed = task.status === "done" || task.status === "canceled";
   return (
-    <li className="flex flex-wrap items-center gap-x-2 gap-y-1 py-2 ps-2 pe-4">
+    <li className="flex flex-wrap items-start gap-x-2 gap-y-1 py-2 ps-2 pe-4">
       <label className="flex size-11 shrink-0 cursor-pointer items-center justify-center">
         <input
           type="checkbox"
@@ -42,14 +42,30 @@ export function TaskItem({
           onChange={(event) => onToggle(event.target.checked)}
         />
       </label>
-      <div className="min-w-0 flex-1 basis-48">
+      <div className="flex min-h-11 min-w-0 flex-1 basis-48 flex-col justify-center">
         <p
           className={`font-medium wrap-anywhere ${isClosed ? "text-subtle line-through" : ""}`}
         >
           {task.title}
         </p>
         <TaskDetails task={task} today={today} />
-        {description}
+        {task.tags.length > 0 && (
+          <ul
+            aria-label={messages.notes.tags}
+            className="my-1 flex flex-wrap gap-2"
+          >
+            {task.tags.map((tag) => (
+              <li
+                key={tag}
+                dir="auto"
+                className="rounded-md bg-muted px-2 py-0.5 text-sm wrap-anywhere"
+              >
+                {tag}
+              </li>
+            ))}
+          </ul>
+        )}
+        {children}
       </div>
       {actions}
     </li>

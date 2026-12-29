@@ -26,4 +26,4 @@ Events can be all-day or timed, can last several days, and can repeat. The produ
 - A weekly rule has one weekday. Two weekdays need two events until rules can hold several.
 - The web app always uses `Asia/Tehran` until there are user settings. The API accepts any zone.
 - Dates are limited to the years 1900 to 2199.
-- Official holidays and the lunar calendar need a data source and are not included.
+- Official holidays and the lunar calendar are not part of events. They are in [ADR 0018](0018-holidays.md).

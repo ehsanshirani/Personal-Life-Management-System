@@ -11,6 +11,8 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   // The shared package is TypeScript source.
   transpilePackages: ["@plms/shared"],
+  // The largest file for a restore. Next.js would cut off a larger body.
+  experimental: { proxyClientMaxBodySize: "20mb" },
   // The browser reaches the shared API through the web origin.
   rewrites: async () => [
     { source: "/api/:path*", destination: `${API_URL}/:path*` },

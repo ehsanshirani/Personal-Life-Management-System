@@ -1,11 +1,24 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { and, asc, eq, isNotNull, sql } from 'drizzle-orm';
+import { and, asc, eq, isNotNull, ne, sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { accounts, transactions } from '../db/schema.js';
 import { conflictOnReference } from '../shared/database-errors.js';
-import type { CreateAccount, UpdateAccount } from './finance.schemas.js';
+import type {
+  CreateAccount,
+  FirstTransfer,
+  UpdateAccount,
+} from './finance.schemas.js';
 import { toSafeAmount } from './money.js';
+import { resolveMoney } from './resolve-money.js';
+import { REFERENCE_REMOVED } from './transactions.service.js';
+
+type Database = Pick<NodePgDatabase, 'select' | 'insert'>;
 
 @Injectable()
 export class AccountsService {
@@ -21,20 +34,58 @@ export class AccountsService {
     return account;
   }
 
-  async create(ownerId: string, input: CreateAccount) {
-    const [{ id }] = await this.db
-      .insert(accounts)
-      .values({ ...input, ownerId })
-      .returning({ id: accounts.id });
+  /** A debt and its first transfer are stored together or not at all. */
+  async create(ownerId: string, { transfer, ...input }: CreateAccount) {
+    const id = await this.db.transaction(async (tx) => {
+      const [created] = await tx
+        .insert(accounts)
+        .values({ ...input, ownerId })
+        .onConflictDoNothing({ target: accounts.id })
+        .returning({ id: accounts.id });
+      if (!created) {
+        // The id was used before: a retry of the same request returns the stored account.
+        await this.checkRetry(tx, ownerId, input, transfer);
+        return input.id!;
+      }
+      if (transfer) {
+        const values = await firstTransaction(
+          tx,
+          ownerId,
+          created.id,
+          transfer,
+        );
+        await conflictOnReference(
+          tx.insert(transactions).values({ ...values, ownerId }),
+          REFERENCE_REMOVED,
+        );
+      }
+      return created.id;
+    });
     return this.findOne(ownerId, id);
   }
 
   async update(ownerId: string, id: string, input: UpdateAccount) {
-    await this.db
+    const [updated] = await this.db
       .update(accounts)
       .set(input)
-      .where(and(eq(accounts.ownerId, ownerId), eq(accounts.id, id)));
-    return this.findOne(ownerId, id);
+      .where(
+        and(
+          eq(accounts.ownerId, ownerId),
+          eq(accounts.id, id),
+          input.type &&
+            (input.type === 'debt'
+              ? eq(accounts.type, 'debt')
+              : ne(accounts.type, 'debt')),
+        ),
+      )
+      .returning({ id: accounts.id });
+    const account = await this.findOne(ownerId, id);
+    if (!updated) {
+      throw new BadRequestException(
+        'An account cannot change between a debt and a normal type',
+      );
+    }
+    return account;
   }
 
   async remove(ownerId: string, id: string): Promise<void> {
@@ -46,6 +97,37 @@ export class AccountsService {
       'The account has recorded or planned transactions. Archive it instead.',
     );
     if (removed.length === 0) throw new NotFoundException('Account not found');
+  }
+
+  private async checkRetry(
+    db: Database,
+    ownerId: string,
+    input: Omit<CreateAccount, 'transfer'>,
+    transfer?: FirstTransfer,
+  ): Promise<void> {
+    const id = input.id!;
+    const [existing] = await db
+      .select()
+      .from(accounts)
+      .where(and(eq(accounts.ownerId, ownerId), eq(accounts.id, id)));
+    let isRetry = existing !== undefined && hasValues(existing, input);
+    if (isRetry && transfer) {
+      const values = await firstTransaction(db, ownerId, id, transfer);
+      const recorded = await db
+        .select()
+        .from(transactions)
+        .where(
+          and(
+            eq(transactions.ownerId, ownerId),
+            eq(transactions.accountId, values.accountId),
+            eq(transactions.occurredOn, values.occurredOn),
+          ),
+        );
+      isRetry = recorded.some((row) => hasValues(row, values));
+    }
+    if (!isRetry) {
+      throw new ConflictException('A different account has this id');
+    }
   }
 
   /** Balances are always derived from transactions, never stored. */
@@ -101,3 +183,28 @@ export class AccountsService {
     return rows.map((row) => ({ ...row, balance: toSafeAmount(row.balance) }));
   }
 }
+
+/** Lending moves money into the debt, borrowing moves it out. */
+async function firstTransaction(
+  db: Database,
+  ownerId: string,
+  debtId: string,
+  { direction, accountId, amount, toAmount, occurredOn }: FirstTransfer,
+) {
+  const sides =
+    direction === 'lent'
+      ? { accountId, toAccountId: debtId }
+      : { accountId: debtId, toAccountId: accountId };
+  const money = await resolveMoney(db, ownerId, {
+    type: 'transfer',
+    ...sides,
+    amount,
+    toAmount,
+  });
+  return { ...money, occurredOn };
+}
+
+const hasValues = <Row extends object>(row: Row, values: Partial<Row>) =>
+  Object.entries(values).every(
+    ([key, value]) => row[key as keyof Row] === value,
+  );

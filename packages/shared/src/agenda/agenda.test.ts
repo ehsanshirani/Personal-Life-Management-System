@@ -42,6 +42,9 @@ const task = (
   dueOn,
   completedAt: null,
   reminders: [],
+  tags: [],
+  checklist: [],
+  recurrence: null,
 });
 const planned = (id: string): PlannedTransaction => ({
   id,

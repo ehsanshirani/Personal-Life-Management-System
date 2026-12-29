@@ -14,12 +14,15 @@ import {
   monthRange,
   today,
 } from "@plms/shared/calendar/jalali";
+import { formatLunarDate } from "@plms/shared/calendar/lunar";
+import { DayOccasions } from "@/modules/agenda/components/day-occasions";
 import { EventAgenda } from "@/modules/dashboard/components/event-agenda";
 import { QuickAdd } from "@/modules/dashboard/components/quick-add";
 import { TaskAgenda } from "@/modules/dashboard/components/task-agenda";
 import { getEvents } from "@/modules/events/queries";
 import { AccountBalances } from "@/modules/finance/components/account-balances";
 import { PlannedAgenda } from "@/modules/finance/components/planned-agenda";
+import { ownAccounts } from "@plms/shared/finance/accounts";
 import { dueSoon } from "@plms/shared/finance/planned";
 import { MonthTotals } from "@/modules/finance/components/month-totals";
 import {
@@ -74,7 +77,7 @@ async function Dashboard() {
     getSummary(monthRange(fromIsoDate(date))),
   ]);
   const soon = dueSoon(planned, date);
-  const openAccounts = accounts.filter((account) => !account.archived);
+  const openAccounts = ownAccounts(accounts);
   const tasks = [...overdue.items, ...dueToday.items];
   const hiddenTasks = overdue.total + dueToday.total - tasks.length;
 
@@ -86,7 +89,10 @@ async function Dashboard() {
             {messages.calendar.weekdays[weekdayOf(date)]}{" "}
             {formatDate(date, "jalali")}
           </p>
-          <p className="text-sm text-subtle">{formatDate(date, "gregorian")}</p>
+          <p className="text-sm text-subtle">
+            {formatDate(date, "gregorian")} · {formatLunarDate(date)}
+          </p>
+          <DayOccasions day={date} />
         </div>
         <QuickAdd accounts={accounts} categories={categories} today={date} />
       </div>

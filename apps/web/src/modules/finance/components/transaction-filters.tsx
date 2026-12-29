@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { accountLabel } from "@plms/shared/finance/accounts";
 import messages from "@plms/shared/messages";
 import { SelectField } from "@/shared/components/form";
 import {
@@ -55,7 +56,10 @@ export function TransactionFilters({
         onChange={(id) => change({ accountId: id || undefined })}
         options={[
           ALL,
-          ...accounts.map(({ id, name }) => ({ value: id, label: name })),
+          ...accounts.map((account) => ({
+            value: account.id,
+            label: accountLabel(account),
+          })),
         ]}
       />
       <SelectField

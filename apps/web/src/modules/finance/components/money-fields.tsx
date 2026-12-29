@@ -1,5 +1,6 @@
 "use client";
 
+import { accountOptions } from "@plms/shared/finance/accounts";
 import {
   currencyOf,
   needsToAmount,
@@ -43,19 +44,16 @@ export function MoneyFields({
   const change = (part: Partial<MoneyInput>) => onChange({ ...input, ...part });
   const isTransfer = input.type === "transfer";
 
-  const accountOptions = [
+  const accountChoices = [
     { value: "", label: t.choose },
-    ...accounts
-      .filter(
+    ...accountOptions(
+      accounts.filter(
         (account) =>
           !account.archived ||
           account.id === stored?.accountId ||
           account.id === stored?.toAccountId,
-      )
-      .map((account) => ({
-        value: account.id,
-        label: `${account.name} (${messages.currency[account.currency]})`,
-      })),
+      ),
+    ),
   ];
   const categoryOptions = [
     { value: "", label: t.uncategorized },
@@ -94,7 +92,7 @@ export function MoneyFields({
         label={isTransfer ? t.fromAccount : t.account}
         value={input.accountId}
         onChange={(accountId) => change({ accountId })}
-        options={accountOptions}
+        options={accountChoices}
         error={errors.accountId}
       />
       {isTransfer && (
@@ -102,7 +100,7 @@ export function MoneyFields({
           label={t.toAccount}
           value={input.toAccountId}
           onChange={(toAccountId) => change({ toAccountId })}
-          options={accountOptions}
+          options={accountChoices}
           error={errors.toAccountId}
         />
       )}

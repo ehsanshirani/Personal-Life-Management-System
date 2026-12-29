@@ -17,6 +17,7 @@ const LINKS = [
     badge: <ReminderBadge />,
   },
   { href: "/notes", label: messages.nav.notes },
+  { href: "/insights", label: messages.nav.insights },
 ];
 
 export default function AppLayout({ children }: { children: ReactNode }) {
@@ -29,12 +30,16 @@ export default function AppLayout({ children }: { children: ReactNode }) {
         {messages.app.skipToContent}
       </a>
       <header className="border-b border-border bg-surface">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-6 gap-y-1 px-4 py-2">
-          <p className="font-bold">{messages.app.name}</p>
-          <div className="order-last basis-full sm:order-none sm:ms-auto sm:basis-auto">
+        {/* On a phone all links flow together, so that they need two rows. */}
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center px-2 py-2 sm:gap-x-6 sm:gap-y-1 sm:px-4">
+          <p className="font-bold max-sm:sr-only">{messages.app.name}</p>
+          <div className="max-sm:contents sm:ms-auto max-sm:[&_nav]:contents max-sm:[&_ul]:contents">
             <NavLinks matchNested label={messages.nav.main} links={LINKS} />
           </div>
-          <div className="flex items-center">
+          <div className="flex items-center max-sm:contents">
+            <Link href="/search" className={quietButton}>
+              {messages.nav.search}
+            </Link>
             <Link href="/settings" className={quietButton}>
               {messages.nav.settings}
             </Link>

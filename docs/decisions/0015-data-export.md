@@ -23,6 +23,6 @@ The user owns the data and must be able to take it out without access to the ser
 - The files are not encrypted. The settings page says so.
 - The app shows tomans, but the CSV has rials.
 - The CSV changes some texts by the added `'`. The JSON file has the exact data.
-- There is no import yet. The JSON file keeps all ids, so that one can be added.
+- The JSON file keeps all ids, so that it can be restored ([ADR 0021](0021-restore.md)).
 - The date in the file name is in UTC, so shortly after midnight in Tehran it is still the day before.
 - Each file is built in memory, which is enough for the data of one person.

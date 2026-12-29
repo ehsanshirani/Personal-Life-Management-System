@@ -33,6 +33,11 @@ export class TasksController {
     return this.tasks.findAll(ownerId, query);
   }
 
+  @Get('tags')
+  findTags(@OwnerId() ownerId: string) {
+    return this.tasks.findTags(ownerId);
+  }
+
   @Get(':id')
   findOne(@OwnerId() ownerId: string, @Param('id', ParseUUIDPipe) id: string) {
     return this.tasks.findOne(ownerId, id);

@@ -17,7 +17,13 @@ import {
 } from "@plms/shared/calendar/calendar-system";
 import type { IsoDate } from "@plms/shared/calendar/jalali";
 import type { Account } from "@plms/shared/finance/types";
+import { formatLunarDate } from "@plms/shared/calendar/lunar";
+import {
+  formatOccasion,
+  occasionsOn,
+} from "@plms/shared/calendar/occasions/occasions";
 import { AgendaRow } from "@/modules/agenda/components/agenda-row";
+import { DayOccasions } from "@/modules/agenda/components/day-occasions";
 import { KindMark } from "@/modules/agenda/components/kind-mark";
 import { DeleteDialog } from "@/shared/components/dialog";
 import { card, primaryButton, quietButton } from "@/shared/components/styles";
@@ -32,6 +38,7 @@ import { EventForm } from "./event-form";
 
 const t = messages.events;
 const VISIBLE_ITEMS = 3;
+const FRIDAY = 6;
 
 type OpenDialog =
   { kind: "create" } | { kind: "edit" | "delete"; event: PersonalEvent } | null;
@@ -126,7 +133,10 @@ export function CalendarView({
               {messages.calendar.weekdays[weekdayOf(selected)]}{" "}
               {formatDate(selected, system)}
             </h2>
-            <p className="text-sm text-subtle">{formatDate(selected, other)}</p>
+            <p className="text-sm text-subtle">
+              {formatDate(selected, other)} · {formatLunarDate(selected)}
+            </p>
+            <DayOccasions day={selected} />
           </div>
           <button
             type="button"
@@ -208,6 +218,15 @@ function DayButton({
 }: DayButtonProps) {
   const other = system === "jalali" ? "gregorian" : "jalali";
   const hidden = items.length - VISIBLE_ITEMS;
+  const occasions = occasionsOn(day);
+  const isHoliday = occasions.some(({ holiday }) => holiday);
+  const isDayOff = isHoliday || weekdayOf(day) === FRIDAY;
+  // The days of other months stay subtle, and today has its own color.
+  const numberColor = isToday
+    ? "bg-primary font-bold text-on-primary"
+    : isDayOff && inMonth
+      ? "text-holiday"
+      : "";
   const counts = AGENDA_KINDS.map((kind) => ({
     kind,
     count: items.filter((item) => item.kind === kind).length,
@@ -220,6 +239,8 @@ function DayButton({
       aria-current={isToday ? "date" : undefined}
       aria-label={[
         formatDate(day, system),
+        ...(isDayOff && !isHoliday ? [messages.occasions.holiday] : []),
+        ...occasions.map(formatOccasion),
         ...counts.map(
           ({ kind, count }) =>
             `${toPersianDigits(count)} ${messages.agenda.kinds[kind]}`,
@@ -230,7 +251,7 @@ function DayButton({
     >
       <span className="flex w-full items-center justify-between max-sm:flex-col">
         <span
-          className={`flex size-7 items-center justify-center rounded-full ${isToday ? "bg-primary font-bold text-on-primary" : ""}`}
+          className={`flex size-7 items-center justify-center rounded-full ${numberColor}`}
         >
           {toPersianDigits(fromIsoDate(day, system).day)}
         </span>
@@ -238,6 +259,21 @@ function DayButton({
           {toPersianDigits(fromIsoDate(day, other).day)}
         </span>
       </span>
+      {isHoliday && (
+        <span
+          className={`self-center text-xs sm:hidden ${inMonth ? "text-holiday" : ""}`}
+        >
+          {messages.occasions.holiday}
+        </span>
+      )}
+      {occasions.map(({ id, name, holiday }) => (
+        <span
+          key={id}
+          className={`w-full truncate text-xs leading-5 max-sm:hidden ${holiday ? "font-medium" : ""} ${holiday && inMonth ? "text-holiday" : "text-subtle"}`}
+        >
+          {name}
+        </span>
+      ))}
       {items.length > 0 && (
         <>
           <span className="self-center rounded-full bg-primary px-1.5 text-xs text-on-primary sm:hidden">

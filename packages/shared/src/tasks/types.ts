@@ -1,5 +1,7 @@
 import { formatDate, today, type IsoDate } from "../calendar/jalali";
+import { formatRecurrence, type Recurrence } from "../events/types";
 import messages from "../messages/fa.json";
+import { formatProgress, type ChecklistItem } from "./checklist";
 
 export const TASK_STATUSES = [
   "todo",
@@ -33,6 +35,10 @@ export interface Task {
   completedAt: string | null;
   /** Minutes before 00:00 on the due date. */
   reminders: number[];
+  tags: string[];
+  checklist: ChecklistItem[];
+  /** Only an open task repeats. Closing it creates the next one. */
+  recurrence: Recurrence | null;
 }
 
 export interface TaskPage {
@@ -40,26 +46,38 @@ export interface TaskPage {
   total: number;
 }
 
+/** A tag, and the number of open tasks that have it. */
+export interface TaskTag {
+  tag: string;
+  count: number;
+}
+
 /** Undated tasks are only in this view, so opening it first hides nothing. */
 export const DEFAULT_VIEW: TaskView = "open";
 
-export function isOverdue(task: Task, today: IsoDate): boolean {
-  const isOpen = task.status === "todo" || task.status === "in_progress";
-  return isOpen && task.dueOn !== null && task.dueOn < today;
+export function isOpen({ status }: Pick<Task, "status">): boolean {
+  return status === "todo" || status === "in_progress";
 }
 
-/** The change that completes or reopens a task. */
+export function isOverdue(task: Task, today: IsoDate): boolean {
+  return isOpen(task) && task.dueOn !== null && task.dueOn < today;
+}
+
+/**
+ * The change that completes or reopens a task. The next task of a repeating
+ * one is not due before the date that is sent.
+ */
 export function toggleTask(task: Task, done: boolean) {
   return {
     method: "PATCH" as const,
     path: `/tasks/${task.id}`,
-    body: { status: done ? "done" : "todo" },
+    body: done ? { status: "done", today: today() } : { status: "todo" },
   };
 }
 
 const t = messages.tasks;
 
-/** Status, priority, and dates in one line. Empty for a plain task. */
+/** Status, priority, dates, rule, and progress. Empty for a plain task. */
 export function formatTaskDetails(task: Task): string {
   return [
     task.status === "in_progress" && t.statuses.in_progress,
@@ -67,6 +85,9 @@ export function formatTaskDetails(task: Task): string {
       `${t.priority} ${t.priorities[task.priority]}`,
     task.startOn && `${t.startOn}: ${formatDate(task.startOn)}`,
     task.dueOn && `${t.dueOn}: ${formatDate(task.dueOn)}`,
+    task.recurrence && formatRecurrence(task.recurrence),
+    task.checklist.length > 0 &&
+      `${t.checklist}: ${formatProgress(task.checklist)}`,
     task.completedAt &&
       `${t.completedOn} ${formatDate(today(new Date(task.completedAt)))}`,
   ]

@@ -18,6 +18,12 @@ One place to manage your time, money, and life.
 - [ADR 0013: Notes](docs/decisions/0013-notes.md)
 - [ADR 0014: Agenda](docs/decisions/0014-agenda.md)
 - [ADR 0015: Data export](docs/decisions/0015-data-export.md)
+- [ADR 0016: Debts and installments](docs/decisions/0016-debts.md)
+- [ADR 0017: Tags, checklists, and repeating tasks](docs/decisions/0017-task-details.md)
+- [ADR 0018: Holidays](docs/decisions/0018-holidays.md)
+- [ADR 0019: Insights](docs/decisions/0019-insights.md)
+- [ADR 0020: Search](docs/decisions/0020-search.md)
+- [ADR 0021: Restore from an exported file](docs/decisions/0021-restore.md)
 
 ## Structure
 
@@ -82,7 +88,7 @@ The first two take `email` and `password`, the last one `currentPassword` and `n
 
 | Endpoint                                        | Purpose                                            |
 | ----------------------------------------------- | -------------------------------------------------- |
-| `/finance/accounts`                             | Accounts with their current balance                |
+| `/finance/accounts`                             | Accounts and debts with their current balance      |
 | `/finance/categories`                           | Income and expense categories                      |
 | `/finance/transactions`                         | Income, expenses, and transfers, with filters      |
 | `/finance/planned`                              | Expected transactions, once or recurring           |
@@ -97,6 +103,8 @@ A planned transaction changes no balance. `nextOn` is its next due date. `POST /
 
 `PUT /finance/budgets` with `categoryId` (null for all expenses), `currency`, `startsOn`, and `amount` sets a monthly limit from that month on. A null `amount` ends it. See [ADR 0011](docs/decisions/0011-budgets.md).
 
+A debt is an account of type `debt`: a positive balance is owed to the user, a negative one by the user. `POST /finance/accounts` with a `transfer` records the lent or borrowed money together with the debt. See [ADR 0016](docs/decisions/0016-debts.md).
+
 ## Tasks API
 
 `/tasks` lists, creates, edits, and deletes tasks. The list needs `today=YYYY-MM-DD`, the date where the user is, and takes a `view`:
@@ -110,6 +118,8 @@ A planned transaction changes no balance. `nextOn` is its next due date. `POST /
 
 `done` and `canceled` list the closed tasks. The first four sort by date, then priority. Dates are Gregorian and have no time zone. `dueFrom` and `dueTo` limit any view to a range of due dates.
 
+`tag` limits any view to tasks with that tag, and `GET /tasks/tags` counts the tags of open tasks. A task also has a `checklist` of `{ text, done }` and a `recurrence` like an event, which needs a due date. Changing a repeating task to `done` or `canceled` creates the next one. Send `today` with that change, so that missed dates are skipped. See [ADR 0017](docs/decisions/0017-task-details.md).
+
 ## Events API
 
 `/events` creates, replaces (`PUT`), and deletes events. The list needs `from`, `to` (at most one year), and `timeZone`, the zone where the user is. It returns the `occurrences` in that range, in that zone, and the `events` they belong to. See [ADR 0005](docs/decisions/0005-calendar-and-events.md).
@@ -118,9 +128,24 @@ A planned transaction changes no balance. `nextOn` is its next due date. `POST /
 
 `/notes` lists, creates, edits, and deletes notes. `search` finds the notes that contain every word, `tag` those with one tag, and `/notes/tags` lists the tags in use. See [ADR 0013](docs/decisions/0013-notes.md).
 
+## Search API
+
+`GET /search?q=...` finds transactions, planned transactions, tasks, events, notes, accounts, and categories that contain every word. An amount such as `2,000,000` also finds the transactions with exactly that amount. `limit` (5 by default, at most 20) is for each kind, and `total` counts all of them. See [ADR 0020](docs/decisions/0020-search.md).
+
+## Insights API
+
+| Endpoint                                  | Purpose                                                               |
+| ----------------------------------------- | --------------------------------------------------------------------- |
+| `/insights/tasks?until=...&timeZone=...`  | Completed and late tasks of each week, and the open tasks now         |
+| `/insights/cash-flow?from=...&months=...` | Expected balance of the coming months, from planned transactions only |
+
+Weeks go from Saturday to Friday. The forecast is not certain: it knows only what is planned. See [ADR 0019](docs/decisions/0019-insights.md).
+
 ## Export API
 
 `GET /export/data.json` downloads all data of the user, and `GET /export/transactions.csv` the transactions, with an optional `from` and `to`. See [ADR 0015](docs/decisions/0015-data-export.md).
+
+`POST /import` restores the file of `/export/data.json` for a user without any data, all or nothing. It is sent as `Content-Type: application/octet-stream`, up to 20 MB. `GET /import` returns `isEmpty`, whether a restore is possible. See [ADR 0021](docs/decisions/0021-restore.md).
 
 ## Reminders API
 
@@ -130,23 +155,26 @@ Events, tasks, and planned transactions have a `reminders` list: minutes before 
 
 ## Web pages
 
-| Page                    | Purpose                                                                             |
-| ----------------------- | ----------------------------------------------------------------------------------- |
-| `/`                     | Dashboard: due reminders, payments, tasks, the next 7 days, balances, and quick add |
-| `/login`                | Sign in                                                                             |
-| `/finance`              | Monthly summary, account balances, latest transactions                              |
-| `/finance/transactions` | Add, edit, delete, and filter transactions                                          |
-| `/finance/planned`      | Expected transactions: record, skip, edit, and delete                               |
-| `/finance/budgets`      | Monthly limits, and what is left of them                                            |
-| `/finance/reports`      | Income and expenses over 6 or 12 months, by category                                |
-| `/finance/accounts`     | Manage accounts                                                                     |
-| `/finance/categories`   | Manage categories                                                                   |
-| `/tasks`                | Add, edit, complete, and delete tasks                                               |
-| `/calendar`             | Jalali or Gregorian month with events, due tasks, and payments                      |
-| `/calendar/agenda`      | The same as a list of 30 days, with what is overdue                                 |
-| `/reminders`            | Due reminders and those of the next 30 days                                         |
-| `/notes`                | Notes with tags and search                                                          |
-| `/settings`             | Download the data and change the password                                           |
+| Page                    | Purpose                                                                                  |
+| ----------------------- | ---------------------------------------------------------------------------------------- |
+| `/`                     | Dashboard: due reminders, payments, tasks, the next 7 days, balances, and quick add      |
+| `/login`                | Sign in                                                                                  |
+| `/finance`              | Monthly summary, account balances, latest transactions                                   |
+| `/finance/transactions` | Add, edit, delete, and filter transactions                                               |
+| `/finance/planned`      | Expected transactions: record, skip, edit, and delete                                    |
+| `/finance/budgets`      | Monthly limits, and what is left of them                                                 |
+| `/finance/reports`      | Income and expenses over 6 or 12 months, by category                                     |
+| `/finance/debts`        | Debts and receivables: payments and installments                                         |
+| `/finance/accounts`     | Manage accounts                                                                          |
+| `/finance/categories`   | Manage categories                                                                        |
+| `/tasks`                | Add, edit, complete, and delete tasks, with tags, checklists, and repetition             |
+| `/calendar`             | Jalali or Gregorian month with holidays, the lunar date, events, due tasks, and payments |
+| `/calendar/agenda`      | The same as a list of 30 days, with what is overdue and the occasions of each day        |
+| `/reminders`            | Due reminders and those of the next 30 days                                              |
+| `/notes`                | Notes with tags and search                                                               |
+| `/insights`             | Expected balance of the coming months, and completed tasks                               |
+| `/search`               | One search in all parts, grouped by kind                                                 |
+| `/settings`             | Download or restore the data and change the password                                     |
 
 Interface text is in `packages/shared/src/messages/fa.json`, the only file that may contain Persian.
 
