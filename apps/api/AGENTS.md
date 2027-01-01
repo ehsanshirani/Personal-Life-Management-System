@@ -1,5 +1,7 @@
 # AGENTS.md
 
+Rules of this project: [API rules](../../.claude/rules/api.md) and [instructions for everything](../../AGENTS.md). They win over the general notes below.
+
 ## NestJS
 
 This app's version of NestJS is likely newer than what you know. https://docs.nestjs.com/llms.txt indexes its documentation, with a markdown page per chapter.

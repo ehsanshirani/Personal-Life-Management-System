@@ -5,6 +5,8 @@
 > Status: Initial product document\
 > Goal: Turn the idea into an extensible personal product for managing life's affairs in one place
 
+This document describes the goal, not the current state. What is built and what comes next is in [TODO.md](../TODO.md), and how it works is in [Architecture](architecture.md).
+
 ---
 
 ## 1. Product Introduction
@@ -353,24 +355,22 @@ Initially, this project is best implemented as a **Modular Monolith**, not as mi
 
 ### Stack
 
-| Layer           | Technology                                                   |
-| --------------- | ------------------------------------------------------------ |
-| Web             | Next.js + React + TypeScript                                 |
-| Mobile          | React Native (Expo) + TypeScript                             |
-| Backend         | NestJS + TypeScript, shared by web and mobile                |
-| Web UI          | Tailwind CSS + shadcn/ui                                     |
-| Database        | PostgreSQL, accessed only by the backend                     |
-| ORM             | Drizzle                                                      |
-| Validation      | Zod                                                          |
-| Data Fetching   | TanStack Query in parts that need client interaction         |
-| Local UI State  | React State, and Zustand only where necessary                |
-| Charts          | Recharts (web)                                               |
-| Testing         | Vitest + Playwright                                          |
-| Deployment      | A hosting environment compatible with Next.js, NestJS, and PostgreSQL |
+| Layer          | Technology                                            |
+| -------------- | ----------------------------------------------------- |
+| Web            | Next.js + React + TypeScript                          |
+| Mobile         | React Native (Expo) + TypeScript                      |
+| Backend        | NestJS + TypeScript, shared by web and mobile         |
+| Web UI         | Tailwind CSS with own components                      |
+| Database       | PostgreSQL, accessed only by the backend              |
+| ORM            | Drizzle                                               |
+| Validation     | Zod                                                   |
+| Data Fetching  | Server Components; changes go to the API with `fetch` |
+| Local UI State | React State                                           |
+| Charts         | Own components (web)                                  |
+| Testing        | Vitest + Playwright                                   |
+| Deployment     | Docker Compose on one server, with Caddy for HTTPS    |
 
-Web, mobile, and backend were chosen by the product owner; see [ADR 0001](decisions/0001-shared-nestjs-backend.md). PostgreSQL and Drizzle are settled in [ADR 0002](decisions/0002-postgresql-and-drizzle.md). The remaining rows are proposals.
-
-The final choice of hosting service and authentication method must be made after reviewing the operational needs.
+Web, mobile, and backend were chosen by the product owner; see [ADR 0001](decisions/0001-shared-nestjs-backend.md). The reasons for the others are in the [decisions](decisions/README.md).
 
 ### Architecture principles
 
@@ -408,22 +408,22 @@ This structure is only a suggested starting point and must be adapted to the pro
 
 The final model will be designed once the needs are clear. Initial conceptual entities:
 
-| Entity          | Responsibility                       |
-| --------------- | ------------------------------------ |
-| User            | Owner of the data                    |
-| Account         | Bank account or wallet               |
-| Transaction     | Income, expense, or transfer         |
-| Category        | Financial category                   |
-| Budget          | Budget for a period                  |
-| Debt            | Debt or receivable                   |
-| Installment     | Installment or scheduled payment     |
-| Task            | Task                                 |
-| Project         | Grouping of related tasks            |
-| Event           | Personal event or occasion           |
-| Reminder        | Reminder attached to a source        |
-| Note            | Note                                 |
-| CalendarDataset | Holiday and occasion data            |
-| Attachment      | Attached file, if needed             |
+| Entity          | Responsibility                   |
+| --------------- | -------------------------------- |
+| User            | Owner of the data                |
+| Account         | Bank account or wallet           |
+| Transaction     | Income, expense, or transfer     |
+| Category        | Financial category               |
+| Budget          | Budget for a period              |
+| Debt            | Debt or receivable               |
+| Installment     | Installment or scheduled payment |
+| Task            | Task                             |
+| Project         | Grouping of related tasks        |
+| Event           | Personal event or occasion       |
+| Reminder        | Reminder attached to a source    |
+| Note            | Note                             |
+| CalendarDataset | Holiday and occasion data        |
+| Attachment      | Attached file, if needed         |
 
 ### Important relationships
 
@@ -631,20 +631,18 @@ The first version is usable when:
 
 ## 16. Risks and Open Decisions
 
-The following must be settled before the architecture is finalized or work on the related parts begins:
-
-| Topic            | Decision needed                                      |
-| ---------------- | ---------------------------------------------------- |
-| Scope of use     | Personal, or offered to other users                  |
-| Storage          | Local, cloud, or hybrid                              |
-| Authentication   | Need for user accounts and multi-device sign-in      |
-| Calendar region  | Iran, other countries, or selectable                 |
-| Occasions source | A reliable, updatable source                         |
-| Lunar calendar   | Calculation method and reference authority           |
-| Currency         | Toman, rial, and other currencies                    |
-| Notifications    | In-app, push, or other channels                      |
-| Files            | Need for attachments and storage space               |
-| Backup           | Frequency, location, and restore method              |
+| Topic            | Decision                                                                                                  |
+| ---------------- | --------------------------------------------------------------------------------------------------------- |
+| Scope of use     | One user for now. All data belongs to a user, so more can be added                                        |
+| Storage          | One PostgreSQL database behind the API ([ADR 0002](decisions/0002-postgresql-and-drizzle.md))             |
+| Authentication   | Email and password, on several devices ([ADR 0007](decisions/0007-authentication.md))                     |
+| Calendar region  | Iran ([ADR 0018](decisions/0018-holidays.md))                                                             |
+| Occasions source | The official calendar of Iran, updated by hand each year ([ADR 0018](decisions/0018-holidays.md))         |
+| Lunar calendar   | Published months, and an estimate after them ([ADR 0018](decisions/0018-holidays.md))                     |
+| Currency         | Rial, shown as toman, and US dollar and euro ([ADR 0003](decisions/0003-money-and-transactions.md))       |
+| Notifications    | In the app and Web Push ([ADR 0006](decisions/0006-reminders.md), [ADR 0022](decisions/0022-web-push.md)) |
+| Files            | Open: whether attachments are needed                                                                      |
+| Backup           | Daily on the server ([ADR 0009](decisions/0009-deployment.md)). Open: an automatic copy to another place  |
 
 ---
 

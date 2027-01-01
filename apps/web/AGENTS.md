@@ -1,3 +1,5 @@
+Rules of this project: [Web rules](../../.claude/rules/web.md) and [instructions for everything](../../AGENTS.md). They win over the general notes below.
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know

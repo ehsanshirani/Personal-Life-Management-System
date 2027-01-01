@@ -9,3 +9,7 @@ coverage/
 
 # Backups of the server
 deploy/backups/
+
+# Personal settings of coding agents
+.claude/settings.local.json
+CLAUDE.local.md

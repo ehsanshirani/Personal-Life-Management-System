@@ -1,3 +1,5 @@
+Rules of this project: [Mobile rules](../../.claude/rules/mobile.md) and [instructions for everything](../../AGENTS.md). They win over the general notes below.
+
 This is an Expo/React Native mobile application. Prioritize mobile-first patterns, performance, and cross-platform compatibility.
 
 ## Expo has changed — do not trust your training data

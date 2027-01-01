@@ -11,6 +11,6 @@ Status: Accepted (2026-12-26)
 
 ## Consequences
 
-- The web server forwards requests to an API without authentication, so it also listens on loopback only.
+- In development the web server listens on loopback only. The API has asked for a session since [ADR 0007](0007-authentication.md).
 - `API_URL` is read at build time for the `/api/*` rewrite, so changing it needs a new build.
 - Jalali conversion is tested against the platform calendar for every day from 2020 to 2040.

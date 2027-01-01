@@ -2,33 +2,13 @@
 
 One place to manage your time, money, and life.
 
-- [Product specification](docs/product-specification.md)
-- [ADR 0001: One NestJS backend for web and mobile](docs/decisions/0001-shared-nestjs-backend.md)
-- [ADR 0002: PostgreSQL with Drizzle ORM](docs/decisions/0002-postgresql-and-drizzle.md)
-- [ADR 0003: Money and transactions](docs/decisions/0003-money-and-transactions.md)
-- [ADR 0004: Persian web interface](docs/decisions/0004-persian-web-interface.md)
-- [ADR 0005: Calendar and events](docs/decisions/0005-calendar-and-events.md)
-- [ADR 0006: Reminders](docs/decisions/0006-reminders.md)
-- [ADR 0007: Authentication](docs/decisions/0007-authentication.md)
-- [ADR 0008: Mobile app and shared package](docs/decisions/0008-mobile-app.md)
-- [ADR 0009: Deployment](docs/decisions/0009-deployment.md)
-- [ADR 0010: Planned transactions](docs/decisions/0010-planned-transactions.md)
-- [ADR 0011: Budgets](docs/decisions/0011-budgets.md)
-- [ADR 0012: Monthly report](docs/decisions/0012-monthly-report.md)
-- [ADR 0013: Notes](docs/decisions/0013-notes.md)
-- [ADR 0014: Agenda](docs/decisions/0014-agenda.md)
-- [ADR 0015: Data export](docs/decisions/0015-data-export.md)
-- [ADR 0016: Debts and installments](docs/decisions/0016-debts.md)
-- [ADR 0017: Tags, checklists, and repeating tasks](docs/decisions/0017-task-details.md)
-- [ADR 0018: Holidays](docs/decisions/0018-holidays.md)
-- [ADR 0019: Insights](docs/decisions/0019-insights.md)
-- [ADR 0020: Search](docs/decisions/0020-search.md)
-- [ADR 0021: Restore from an exported file](docs/decisions/0021-restore.md)
-- [ADR 0022: Notifications with Web Push](docs/decisions/0022-web-push.md)
-- [ADR 0023: Installable web app](docs/decisions/0023-installable-web-app.md)
-- [ADR 0024: Quick capture](docs/decisions/0024-quick-capture.md)
-- [ADR 0025: Week and year views](docs/decisions/0025-week-and-year-views.md)
-- [ADR 0026: Browser tests](docs/decisions/0026-browser-tests.md)
+- [To do](TODO.md): what is done and what comes next
+- [Changelog](CHANGELOG.md): the finished work, step by step
+- [Architecture](docs/architecture.md): how the parts work together
+- [Decisions](docs/decisions/README.md): why it is built this way
+- [Product specification](docs/product-specification.md): what the product should become
+- [Running on a server](docs/deployment.md)
+- [Instructions for coding agents](AGENTS.md)
 
 ## Structure
 
