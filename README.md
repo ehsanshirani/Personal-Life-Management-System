@@ -24,6 +24,11 @@ One place to manage your time, money, and life.
 - [ADR 0019: Insights](docs/decisions/0019-insights.md)
 - [ADR 0020: Search](docs/decisions/0020-search.md)
 - [ADR 0021: Restore from an exported file](docs/decisions/0021-restore.md)
+- [ADR 0022: Notifications with Web Push](docs/decisions/0022-web-push.md)
+- [ADR 0023: Installable web app](docs/decisions/0023-installable-web-app.md)
+- [ADR 0024: Quick capture](docs/decisions/0024-quick-capture.md)
+- [ADR 0025: Week and year views](docs/decisions/0025-week-and-year-views.md)
+- [ADR 0026: Browser tests](docs/decisions/0026-browser-tests.md)
 
 ## Structure
 
@@ -153,34 +158,44 @@ Events, tasks, and planned transactions have a `reminders` list: minutes before 
 
 `GET /reminders?timeZone=...` returns the reminders that are `due` and the `upcoming` ones of the next 30 days. `POST /reminders/:id/dismiss` with `through`, the `remindAt` that the user has seen, removes a due reminder. See [ADR 0006](docs/decisions/0006-reminders.md).
 
+## Push API
+
+The API sends due reminders to browsers that subscribed, also while the app is closed. It looks for them once a minute and needs no setup.
+
+`GET /push/key` returns the `publicKey` to subscribe with. `PUT /push/subscription` with `endpoint`, `keys` (`p256dh` and `auth`), and `timeZone` stores the browser for the current session, and `DELETE /push/subscription` removes it. `POST /push/test` sends a test notification: 404 without a subscription, 502 when the push service does not accept it. See [ADR 0022](docs/decisions/0022-web-push.md).
+
 ## Web pages
 
-| Page                    | Purpose                                                                                  |
-| ----------------------- | ---------------------------------------------------------------------------------------- |
-| `/`                     | Dashboard: due reminders, payments, tasks, the next 7 days, balances, and quick add      |
-| `/login`                | Sign in                                                                                  |
-| `/finance`              | Monthly summary, account balances, latest transactions                                   |
-| `/finance/transactions` | Add, edit, delete, and filter transactions                                               |
-| `/finance/planned`      | Expected transactions: record, skip, edit, and delete                                    |
-| `/finance/budgets`      | Monthly limits, and what is left of them                                                 |
-| `/finance/reports`      | Income and expenses over 6 or 12 months, by category                                     |
-| `/finance/debts`        | Debts and receivables: payments and installments                                         |
-| `/finance/accounts`     | Manage accounts                                                                          |
-| `/finance/categories`   | Manage categories                                                                        |
-| `/tasks`                | Add, edit, complete, and delete tasks, with tags, checklists, and repetition             |
-| `/calendar`             | Jalali or Gregorian month with holidays, the lunar date, events, due tasks, and payments |
-| `/calendar/agenda`      | The same as a list of 30 days, with what is overdue and the occasions of each day        |
-| `/reminders`            | Due reminders and those of the next 30 days                                              |
-| `/notes`                | Notes with tags and search                                                               |
-| `/insights`             | Expected balance of the coming months, and completed tasks                               |
-| `/search`               | One search in all parts, grouped by kind                                                 |
-| `/settings`             | Download or restore the data and change the password                                     |
+| Page                    | Purpose                                                                                                              |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `/`                     | Dashboard: quick capture from one sentence, quick add, due reminders, payments, tasks, the next 7 days, and balances |
+| `/login`                | Sign in                                                                                                              |
+| `/finance`              | Monthly summary, account balances, latest transactions                                                               |
+| `/finance/transactions` | Add, edit, delete, and filter transactions                                                                           |
+| `/finance/planned`      | Expected transactions: record, skip, edit, and delete                                                                |
+| `/finance/budgets`      | Monthly limits, and what is left of them                                                                             |
+| `/finance/reports`      | Income and expenses over 6 or 12 months, by category                                                                 |
+| `/finance/debts`        | Debts and receivables: payments and installments                                                                     |
+| `/finance/accounts`     | Manage accounts                                                                                                      |
+| `/finance/categories`   | Manage categories                                                                                                    |
+| `/tasks`                | Add, edit, complete, and delete tasks, with tags, checklists, and repetition                                         |
+| `/calendar`             | Jalali or Gregorian month with holidays, the lunar date, events, due tasks, and payments                             |
+| `/calendar/week`        | Seven days with their hours, so that free time is visible. On a phone, seven lists                                   |
+| `/calendar/year`        | Twelve small months with holidays and a mark on days that have something                                             |
+| `/calendar/agenda`      | The same as a list of 30 days, with what is overdue and the occasions of each day                                    |
+| `/reminders`            | Due reminders and those of the next 30 days                                                                          |
+| `/notes`                | Notes with tags and search                                                                                           |
+| `/insights`             | Expected balance of the coming months, and completed tasks                                                           |
+| `/search`               | One search in all parts, grouped by kind                                                                             |
+| `/settings`             | Notifications, download or restore the data, and change the password                                                 |
+
+The browser can install the web app. A service worker (`/sw.js`) shows notifications and an offline page, and stores no data. Notifications are turned on in the settings. They need HTTPS, except on `localhost`, and on an iPhone the app must be on the home screen first. See [ADR 0023](docs/decisions/0023-installable-web-app.md).
 
 Interface text is in `packages/shared/src/messages/fa.json`, the only file that may contain Persian.
 
 ## Mobile app
 
-The app has the dashboard, the agenda of the next 30 days, the task lists, notes, and forms for a new transaction, a new task, a new event, and recording a planned transaction. Accounts, categories, budgets, planned transactions, and changes to an existing event are on the web.
+The app has the dashboard with quick capture, the agenda of the next 30 days, the task lists, notes, and forms for a new transaction, a new task, a new event, and recording a planned transaction. Accounts, categories, budgets, planned transactions, and changes to an existing event are on the web.
 
 To run it on a phone in the same network:
 
@@ -218,3 +233,5 @@ npm run build
 ```
 
 `npm test` needs the database running. It recreates a separate `plms_test` database and never touches `plms`.
+
+`npm run test:browser` runs the main flows in Chromium. It needs the database running, and once `npx playwright install chromium`. It builds both apps, recreates a separate `plms_browser_test` database, and uses ports 3310 and 4310. Afterwards, build the web app again before starting it with `npm start`. While only the tests change, set `E2E_SKIP_BUILD=1` to skip the build.

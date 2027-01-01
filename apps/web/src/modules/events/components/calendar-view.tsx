@@ -1,11 +1,12 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import {
-  AGENDA_KINDS,
   agendaTitle,
   type AgendaDay,
   type AgendaItem,
+  type AgendaKind,
 } from "@plms/shared/agenda/agenda";
 import messages from "@plms/shared/messages";
 import {
@@ -18,42 +19,30 @@ import {
 import type { IsoDate } from "@plms/shared/calendar/jalali";
 import type { Account } from "@plms/shared/finance/types";
 import { formatLunarDate } from "@plms/shared/calendar/lunar";
-import {
-  formatOccasion,
-  occasionsOn,
-} from "@plms/shared/calendar/occasions/occasions";
-import { AgendaRow } from "@/modules/agenda/components/agenda-row";
 import { DayOccasions } from "@/modules/agenda/components/day-occasions";
 import { KindMark } from "@/modules/agenda/components/kind-mark";
-import { DeleteDialog } from "@/shared/components/dialog";
-import { card, primaryButton, quietButton } from "@/shared/components/styles";
+import { countKinds, dayInfo, dayLabel } from "@/modules/agenda/day-info";
+import { calendarHref } from "@/modules/agenda/href";
+import { card, primaryButton } from "@/shared/components/styles";
 import { toPersianDigits } from "@plms/shared/digits";
-import {
-  formatRecurrence,
-  formatTime,
-  type Occurrence,
-  type PersonalEvent,
-} from "@plms/shared/events/types";
-import { EventForm } from "./event-form";
+import { DayItems } from "./day-items";
+import { EventDialogs, type EventDialog } from "./event-dialogs";
 
 const t = messages.events;
 const VISIBLE_ITEMS = 3;
-const FRIDAY = 6;
-
-type OpenDialog =
-  { kind: "create" } | { kind: "edit" | "delete"; event: PersonalEvent } | null;
 
 interface CalendarViewProps {
   days: IsoDate[];
   month: CalendarMonth;
   system: CalendarSystem;
   agenda: AgendaDay[];
+  kinds: AgendaKind[];
   /** Some kinds are switched off. */
   isFiltered: boolean;
   accounts: Account[];
   today: IsoDate;
-  /** The day to open with. By default today, or the first of the month. */
-  initialDay?: IsoDate;
+  /** The day that is selected when the URL names none. */
+  defaultDay: IsoDate;
 }
 
 export function CalendarView({
@@ -61,22 +50,24 @@ export function CalendarView({
   month,
   system,
   agenda,
+  kinds,
   isFiltered,
   accounts,
   today,
-  initialDay,
+  defaultDay,
 }: CalendarViewProps) {
   const isInMonth = (day: IsoDate) =>
     fromIsoDate(day, system).month === month.month;
-  const [selected, setSelected] = useState(
-    () =>
-      initialDay ??
-      (days.includes(today) && isInMonth(today)
-        ? today
-        : days.find(isInMonth)!),
-  );
-  const [dialog, setDialog] = useState<OpenDialog>(null);
-  const close = () => setDialog(null);
+  // In the URL, so that the other views, a reload, and a link keep the day.
+  const param = useSearchParams().get("day");
+  const selected = days.find((day) => day === param) ?? defaultDay;
+  const [dialog, setDialog] = useState<EventDialog | null>(null);
+
+  function select(day: IsoDate) {
+    // With the month, because a day of another month does not leave this one.
+    const href = calendarHref({ kinds, system, month, day });
+    window.history.replaceState(null, "", href);
+  }
 
   const itemsByDay = new Map(agenda.map(({ date, items }) => [date, items]));
   const itemsOf = (day: IsoDate) => itemsByDay.get(day) ?? [];
@@ -117,7 +108,7 @@ export function CalendarView({
                     inMonth={isInMonth(day)}
                     isToday={day === today}
                     isSelected={day === selected}
-                    onSelect={() => setSelected(day)}
+                    onSelect={() => select(day)}
                   />
                 </td>
               ))}
@@ -141,7 +132,7 @@ export function CalendarView({
           <button
             type="button"
             className={primaryButton}
-            onClick={() => setDialog({ kind: "create" })}
+            onClick={() => setDialog({ kind: "create", day: selected })}
           >
             {t.new}
           </button>
@@ -152,47 +143,16 @@ export function CalendarView({
             {isFiltered ? messages.agenda.emptyFiltered : t.emptyDay}
           </p>
         ) : (
-          <ul className={`${card} divide-y divide-border`}>
-            {selectedItems.map((item) =>
-              item.kind === "event" ? (
-                <EventRow
-                  key={item.key}
-                  event={item.event}
-                  occurrence={item.occurrence}
-                  onEdit={() => setDialog({ kind: "edit", event: item.event })}
-                  onDelete={() =>
-                    setDialog({ kind: "delete", event: item.event })
-                  }
-                />
-              ) : (
-                <AgendaRow
-                  key={item.key}
-                  item={item}
-                  accounts={accounts}
-                  today={today}
-                />
-              ),
-            )}
-          </ul>
+          <DayItems
+            items={selectedItems}
+            accounts={accounts}
+            today={today}
+            onOpen={setDialog}
+          />
         )}
       </section>
 
-      {(dialog?.kind === "create" || dialog?.kind === "edit") && (
-        <EventForm
-          event={dialog.kind === "edit" ? dialog.event : undefined}
-          day={selected}
-          system={system}
-          onClose={close}
-        />
-      )}
-      {dialog?.kind === "delete" && (
-        <DeleteDialog
-          title={t.deleteTitle}
-          body={dialog.event.recurrence ? t.deleteAllBody : t.deleteBody}
-          path={`/events/${dialog.event.id}`}
-          onClose={close}
-        />
-      )}
+      <EventDialogs dialog={dialog} system={system} onChange={setDialog} />
     </div>
   );
 }
@@ -218,34 +178,20 @@ function DayButton({
 }: DayButtonProps) {
   const other = system === "jalali" ? "gregorian" : "jalali";
   const hidden = items.length - VISIBLE_ITEMS;
-  const occasions = occasionsOn(day);
-  const isHoliday = occasions.some(({ holiday }) => holiday);
-  const isDayOff = isHoliday || weekdayOf(day) === FRIDAY;
+  const { occasions, isHoliday, isDayOff } = dayInfo(day);
   // The days of other months stay subtle, and today has its own color.
   const numberColor = isToday
     ? "bg-primary font-bold text-on-primary"
     : isDayOff && inMonth
       ? "text-holiday"
       : "";
-  const counts = AGENDA_KINDS.map((kind) => ({
-    kind,
-    count: items.filter((item) => item.kind === kind).length,
-  })).filter(({ count }) => count > 0);
 
   return (
     <button
       type="button"
       aria-pressed={isSelected}
       aria-current={isToday ? "date" : undefined}
-      aria-label={[
-        formatDate(day, system),
-        ...(isDayOff && !isHoliday ? [messages.occasions.holiday] : []),
-        ...occasions.map(formatOccasion),
-        ...counts.map(
-          ({ kind, count }) =>
-            `${toPersianDigits(count)} ${messages.agenda.kinds[kind]}`,
-        ),
-      ].join(" · ")}
+      aria-label={dayLabel(day, system, items)}
       onClick={onSelect}
       className={`flex h-full min-h-14 w-full cursor-pointer flex-col gap-1 rounded-lg border border-transparent p-1 text-start transition-colors hover:bg-muted aria-pressed:border-primary aria-pressed:bg-muted sm:min-h-28 sm:p-2 ${inMonth ? "" : "text-subtle"}`}
     >
@@ -280,7 +226,7 @@ function DayButton({
             {toPersianDigits(items.length)}
           </span>
           <span className="flex justify-center gap-0.5 self-center sm:hidden">
-            {counts.map(({ kind }) => (
+            {countKinds(items).map(({ kind }) => (
               <KindMark key={kind} kind={kind} />
             ))}
           </span>
@@ -303,52 +249,5 @@ function DayButton({
         </>
       )}
     </button>
-  );
-}
-
-interface EventRowProps {
-  event: PersonalEvent;
-  occurrence: Occurrence;
-  onEdit: () => void;
-  onDelete: () => void;
-}
-
-function EventRow({ event, occurrence, onEdit, onDelete }: EventRowProps) {
-  return (
-    <li className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3">
-      <div className="min-w-0 flex-1 basis-48">
-        <p className="flex items-center gap-2 font-medium">
-          <KindMark kind="event" />
-          <span className="min-w-0 wrap-anywhere">{event.title}</span>
-        </p>
-        <p className="text-sm text-subtle">
-          {messages.agenda.kinds.event} · {formatTime(occurrence)}
-          {event.recurrence && ` · ${formatRecurrence(event.recurrence)}`}
-        </p>
-        {event.description && (
-          <p className="text-sm whitespace-pre-line text-subtle wrap-anywhere">
-            {event.description}
-          </p>
-        )}
-      </div>
-      <div className="flex">
-        <button
-          type="button"
-          className={quietButton}
-          aria-label={`${messages.common.edit} ${event.title}`}
-          onClick={onEdit}
-        >
-          {messages.common.edit}
-        </button>
-        <button
-          type="button"
-          className={quietButton}
-          aria-label={`${messages.common.delete} ${event.title}`}
-          onClick={onDelete}
-        >
-          {messages.common.delete}
-        </button>
-      </div>
-    </li>
   );
 }

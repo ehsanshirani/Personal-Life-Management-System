@@ -27,13 +27,14 @@ export class AuthGuard implements CanActivate {
     if (isPublic) return true;
 
     const request = context.switchToHttp().getRequest<SignedInRequest>();
-    const session = readToken(request);
-    const userId = session && (await this.auth.findUserId(session.token));
-    if (!userId) throw new UnauthorizedException();
-    if (session.from === 'cookie' && isFromAnotherSite(request)) {
+    const sent = readToken(request);
+    const session = sent && (await this.auth.findSession(sent.token));
+    if (!session) throw new UnauthorizedException();
+    if (sent.from === 'cookie' && isFromAnotherSite(request)) {
       throw new ForbiddenException();
     }
-    request.userId = userId;
+    request.userId = session.userId;
+    request.sessionHash = session.tokenHash;
     return true;
   }
 }

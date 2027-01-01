@@ -28,25 +28,57 @@ import type { PersonalEvent } from "@plms/shared/events/types";
 
 const t = messages.events;
 
+interface NewEvent {
+  title: string;
+  startOn: IsoDate;
+  endOn: IsoDate;
+  time: { start: string; end: string } | null;
+}
+
 interface EventFormProps {
   event?: PersonalEvent;
+  /** What a new event starts with. It comes before the day and the hour. */
+  initial?: NewEvent;
   /** The day of a new event. */
   day: IsoDate;
+  /** The hour of a new event. Without it, the event is all-day. */
+  hour?: number;
   /** The calendar suggested for a new monthly or yearly rule. */
   system: CalendarSystem;
+  /** Called before onClose when it is stored. */
+  onSaved?: () => void;
   onClose: () => void;
 }
 
-export function EventForm({ event, day, system, onClose }: EventFormProps) {
+/** The day has no 24:00, so that an event of the last hour ends just before. */
+const clock = (hour: number) =>
+  hour === 24 ? "23:59" : `${String(hour).padStart(2, "0")}:00`;
+
+export function EventForm({
+  event,
+  initial,
+  day,
+  hour,
+  system,
+  onSaved,
+  onClose,
+}: EventFormProps) {
   // Chosen once per form, so that submitting again cannot record it twice.
   const [newId] = useState(() => crypto.randomUUID());
-  const [title, setTitle] = useState(event?.title ?? "");
+  const first = event ?? initial;
+  const [title, setTitle] = useState(first?.title ?? "");
   const [description, setDescription] = useState(event?.description ?? "");
-  const [startOn, setStartOn] = useState(event?.startOn ?? day);
-  const [endOn, setEndOn] = useState(event?.endOn ?? day);
-  const [allDay, setAllDay] = useState(!event?.time);
-  const [startTime, setStartTime] = useState(event?.time?.start ?? "09:00");
-  const [endTime, setEndTime] = useState(event?.time?.end ?? "10:00");
+  const [startOn, setStartOn] = useState(first?.startOn ?? day);
+  const [endOn, setEndOn] = useState(first?.endOn ?? day);
+  const [allDay, setAllDay] = useState(
+    first ? !first.time : hour === undefined,
+  );
+  const [startTime, setStartTime] = useState(
+    first?.time?.start ?? clock(hour ?? 9),
+  );
+  const [endTime, setEndTime] = useState(
+    first?.time?.end ?? clock((hour ?? 9) + 1),
+  );
   const rule = event?.recurrence;
   const [repeat, setRepeat] = useState(() => toRecurrenceInput(system, rule));
   // Kept apart, because the same number means something else for each kind.
@@ -104,7 +136,9 @@ export function EventForm({ event, day, system, onClose }: EventFormProps) {
           body: { id: newId, ...body },
           conflict: t.conflict,
         });
-    if (saved) onClose();
+    if (!saved) return;
+    onSaved?.();
+    onClose();
   }
 
   return (

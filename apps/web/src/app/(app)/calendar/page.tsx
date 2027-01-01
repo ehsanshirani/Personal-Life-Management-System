@@ -1,37 +1,25 @@
 import type { Metadata } from "next";
 import { io } from "next/cache";
-import Link from "next/link";
-import {
-  AGENDA_KINDS,
-  buildAgenda,
-  filterAgenda,
-} from "@plms/shared/agenda/agenda";
+import { AGENDA_KINDS } from "@plms/shared/agenda/agenda";
 import messages from "@plms/shared/messages";
 import {
   CALENDAR_SYSTEMS,
+  formatMonth,
   fromIsoDate,
   monthGrid,
   parseIsoDate,
   parseMonthKey,
+  type CalendarMonth,
 } from "@plms/shared/calendar/calendar-system";
-import { monthKey, today } from "@plms/shared/calendar/jalali";
-import { AgendaControls } from "@/modules/agenda/components/agenda-controls";
-import { ViewSwitch } from "@/modules/agenda/components/view-switch";
-import { agendaHref, calendarHref, parseKinds } from "@/modules/agenda/href";
-import { MonthNav } from "@/modules/calendar/month-nav";
+import { shiftMonth, today } from "@plms/shared/calendar/jalali";
+import { CalendarHeader } from "@/modules/agenda/components/calendar-header";
+import { calendarHref, parseKinds } from "@/modules/agenda/href";
+import { getAgenda } from "@/modules/agenda/queries";
 import { CalendarView } from "@/modules/events/components/calendar-view";
-import { getEvents } from "@/modules/events/queries";
-import {
-  getAccounts,
-  getPlanned,
-  getPlannedDue,
-} from "@/modules/finance/queries";
-import { getTasks } from "@/modules/tasks/queries";
+import { getAccounts } from "@/modules/finance/queries";
 import { PageFrame } from "@/shared/components/page-frame";
-import { quietButton } from "@/shared/components/styles";
 
 const t = messages.calendar;
-const MAX_TASKS = 200;
 
 export const metadata: Metadata = { title: t.title };
 
@@ -55,88 +43,60 @@ async function Calendar({
     const value = params[name];
     return typeof value === "string" ? value : undefined;
   };
-  const day = parseIsoDate(read("day"));
-  const month = day
-    ? fromIsoDate(day, system)
-    : (parseMonthKey(read("month"), system) ?? fromIsoDate(date, system));
+  const day = parseIsoDate(read("day")) ?? date;
+  // A day of another month can be selected without leaving the month.
+  const month =
+    parseMonthKey(read("month"), system) ?? fromIsoDate(day, system);
   const kinds = parseKinds(read("kinds"));
   const days = monthGrid(month, system);
-  const [from, to] = [days[0], days[days.length - 1]];
-  const [events, tasks, planned, due, accounts] = await Promise.all([
-    getEvents({ from, to }),
-    getTasks({
-      view: "open",
+  const [agenda, accounts] = await Promise.all([
+    getAgenda({
+      from: days[0],
+      to: days[days.length - 1],
+      kinds,
       today: date,
-      dueFrom: from,
-      dueTo: to,
-      limit: MAX_TASKS,
     }),
-    getPlanned(),
-    getPlannedDue({ from, to }),
     getAccounts(),
   ]);
-  const agenda = filterAgenda(
-    buildAgenda({ ...events, tasks: tasks.items, planned, due, from, to }),
-    kinds,
-  );
-  // Changing the calendar keeps today in view, or else the middle of the month.
-  const current = fromIsoDate(date, system);
-  const showsToday =
-    current.year === month.year && current.month === month.month;
-  const anchor = showsToday ? date : days[Math.floor(days.length / 2)];
-  const firstOfMonth = days.find(
+  const monthDays = days.filter(
     (item) => fromIsoDate(item, system).month === month.month,
   );
+  const showsToday = monthDays.includes(date);
+  const defaultDay = showsToday ? date : monthDays[0];
+  const href = (target?: CalendarMonth) =>
+    calendarHref({ kinds, system, month: target });
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-1">
-          <MonthNav
-            month={month}
-            system={system}
-            href={(target) => calendarHref({ kinds, system, month: target })}
-          />
-          <Link href={calendarHref({ kinds, system })} className={quietButton}>
-            {t.currentMonth}
-          </Link>
-        </div>
-        <ViewSwitch
-          current="month"
-          monthHref={calendarHref({ kinds, system, month })}
-          agendaHref={agendaHref(kinds, showsToday ? undefined : firstOfMonth)}
-        />
-        <nav aria-label={t.systemLabel}>
-          <ul className="flex gap-1">
-            {CALENDAR_SYSTEMS.map((item) => (
-              <li key={item}>
-                <Link
-                  href={calendarHref({
-                    kinds,
-                    system: item,
-                    month: fromIsoDate(anchor, item),
-                  })}
-                  aria-current={item === system ? "true" : undefined}
-                  className={`${quietButton} aria-[current=true]:bg-muted aria-[current=true]:text-primary`}
-                >
-                  {t.systems[item]}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
-      </div>
-      <AgendaControls kinds={kinds} />
+      <CalendarHeader
+        view="month"
+        system={system}
+        kinds={kinds}
+        day={defaultDay}
+        today={date}
+        title={formatMonth(month, system)}
+        navLabel={t.month}
+        previous={{
+          href: href(shiftMonth(month, -1)),
+          label: t.previousMonth,
+        }}
+        current={{
+          href: href(),
+          label: t.currentMonth,
+          isShown: showsToday,
+        }}
+        next={{ href: href(shiftMonth(month, 1)), label: t.nextMonth }}
+      />
       <CalendarView
-        key={`${system} ${monthKey(month)} ${day}`}
         days={days}
         month={{ year: month.year, month: month.month }}
         system={system}
         agenda={agenda}
+        kinds={kinds}
         isFiltered={kinds.length < AGENDA_KINDS.length}
         accounts={accounts}
         today={date}
-        initialDay={day ?? undefined}
+        defaultDay={defaultDay}
       />
     </div>
   );

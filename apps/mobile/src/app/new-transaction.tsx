@@ -1,9 +1,12 @@
 import type { Api } from "@/api/client";
 import { useLoad } from "@/api/use-load";
+import { useHandoff } from "@/capture/use-handoff";
 import { TransactionForm } from "@/finance/transaction-form";
 import { Button } from "@/ui/button";
 import { useCloseForm } from "@/ui/form-screen";
 import { LoadState, Screen } from "@/ui/screen";
+import { today } from "@plms/shared/calendar/jalali";
+import { toTransactionInput } from "@plms/shared/capture/prefill";
 import type { Account, Category } from "@plms/shared/finance/types";
 import messages from "@plms/shared/messages";
 
@@ -21,7 +24,18 @@ async function loadChoices(api: Api) {
 export default function NewTransactionScreen() {
   const { data, failed, reload } = useLoad(loadChoices);
   const closeForm = useCloseForm();
-  if (data) return <TransactionForm {...data} />;
+  const handoff = useHandoff();
+  if (data) {
+    return (
+      <TransactionForm
+        {...data}
+        initial={
+          handoff && toTransactionInput(handoff.capture, data.accounts, today())
+        }
+        onSaved={handoff?.onSaved}
+      />
+    );
+  }
   return (
     <Screen
       title={messages.transactions.new}

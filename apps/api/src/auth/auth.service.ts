@@ -70,9 +70,9 @@ export class AuthService {
     return { token, expiresAt };
   }
 
-  async findUserId(token: string): Promise<string | undefined> {
+  async findSession(token: string) {
     const [session] = await this.db
-      .select({ userId: sessions.userId })
+      .select({ userId: sessions.userId, tokenHash: sessions.tokenHash })
       .from(sessions)
       .where(
         and(
@@ -80,7 +80,7 @@ export class AuthService {
           gt(sessions.expiresAt, new Date()),
         ),
       );
-    return session?.userId;
+    return session as typeof session | undefined;
   }
 
   /**

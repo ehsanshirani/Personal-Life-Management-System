@@ -142,6 +142,32 @@ describe("buildAgenda", () => {
     expect(new Set(keys).size).toBe(2);
   });
 
+  it("leaves out the day that begins when an event ends", () => {
+    const until = (startTime: string, endOn: string, endTime: string) =>
+      build({
+        events: [event("party")],
+        occurrences: [occurrence("party", { startTime, endOn, endTime })],
+      }).map(({ date }) => date);
+
+    expect(until("22:00", "2026-12-30", "00:00")).toEqual([DAY]);
+    expect(until("22:00", "2026-12-30", "00:01")).toEqual([DAY, "2026-12-30"]);
+    expect(until("00:00", "2026-12-31", "00:00")).toEqual([DAY, "2026-12-30"]);
+    // It takes no time at all, but it is on this day.
+    expect(until("00:00", DAY, "00:00")).toEqual([DAY]);
+    expect(
+      build({
+        events: [event("before")],
+        occurrences: [
+          occurrence("before", {
+            startOn: "2026-12-28",
+            startTime: "22:00",
+            endTime: "00:00",
+          }),
+        ],
+      }),
+    ).toEqual([]);
+  });
+
   it("starts an event from before the range on the first day", () => {
     const days = build({
       events: [event("trip")],

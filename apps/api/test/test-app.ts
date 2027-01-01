@@ -14,7 +14,9 @@ export async function createTestApp(userId = LOCAL_OWNER_ID) {
     imports: [AppModule],
   }).compile();
   const app: INestApplication<App> = moduleRef.createNestApplication();
-  await app.init();
+  // Otherwise supertest opens and closes the server around every request, and
+  // closing can wait forever for a large body that was refused unread.
+  await app.listen(0, '127.0.0.1');
   const { token } = await app.get(AuthService).createSession(userId);
   const agent = request
     .agent(app.getHttpServer())

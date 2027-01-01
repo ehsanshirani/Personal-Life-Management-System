@@ -5,6 +5,7 @@ import { View } from "react-native";
 import type { Change } from "@/api/client";
 import { useLoad } from "@/api/use-load";
 import { useMutation } from "@/api/use-mutation";
+import { QuickCapture } from "@/capture/quick-capture";
 import { loadDashboard } from "@/dashboard/load-dashboard";
 import {
   Balances,
@@ -80,6 +81,13 @@ export default function DashboardScreen() {
               </View>
             </View>
           </View>
+          <QuickCapture
+            context={{
+              today: data.date,
+              accounts: data.accounts,
+              categories: data.categories,
+            }}
+          />
           <ErrorText>{error}</ErrorText>
           <DueReminders data={data} pending={pending} onChange={change} />
           <PlannedAgenda data={data} />

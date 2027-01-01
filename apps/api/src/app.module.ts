@@ -10,6 +10,7 @@ import { FinanceModule } from './finance/finance.module.js';
 import { HealthModule } from './health/health.module.js';
 import { InsightsModule } from './insights/insights.module.js';
 import { NotesModule } from './notes/notes.module.js';
+import { PushModule } from './push/push.module.js';
 import { RemindersModule } from './reminders/reminders.module.js';
 import { SearchModule } from './search/search.module.js';
 import { InvalidTextFilter } from './shared/invalid-text.filter.js';
@@ -25,6 +26,7 @@ import { TasksModule } from './tasks/tasks.module.js';
     TasksModule,
     EventsModule,
     RemindersModule,
+    PushModule,
     NotesModule,
     InsightsModule,
     SearchModule,

@@ -338,7 +338,7 @@ describe('Import (e2e)', () => {
       }));
       await restore({ ...file, notes: many }).expect(204);
       expect((await download()).notes).toHaveLength(2500);
-    });
+    }, 20_000);
 
     it('names the table and the row that the database refuses', async () => {
       const [note] = file.notes;

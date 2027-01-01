@@ -11,8 +11,14 @@ import { KindMark } from "./kind-mark";
 
 const t = messages.agenda;
 
+interface AgendaControlsProps {
+  kinds: AgendaKind[];
+  /** The page shows amounts, so they can be hidden. */
+  hasAmounts: boolean;
+}
+
 /** Chooses the visible kinds in the URL, and hides amounts in this browser. */
-export function AgendaControls({ kinds }: { kinds: AgendaKind[] }) {
+export function AgendaControls({ kinds, hasAmounts }: AgendaControlsProps) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -48,11 +54,13 @@ export function AgendaControls({ kinds }: { kinds: AgendaKind[] }) {
           ))}
         </div>
       </fieldset>
-      <CheckboxField
-        label={t.hideAmounts}
-        checked={hidden === true}
-        onChange={setHiddenAmounts}
-      />
+      {hasAmounts && (
+        <CheckboxField
+          label={t.hideAmounts}
+          checked={hidden === true}
+          onChange={setHiddenAmounts}
+        />
+      )}
     </div>
   );
 }

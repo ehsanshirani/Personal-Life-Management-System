@@ -1,17 +1,13 @@
 import Link from "next/link";
-import {
-  AGENDA_KINDS,
-  agendaTitle,
-  type AgendaItem,
-} from "@plms/shared/agenda/agenda";
+import { agendaTitle, type AgendaItem } from "@plms/shared/agenda/agenda";
+import type { CalendarSystem } from "@plms/shared/calendar/calendar-system";
 import { formatDate, type IsoDate } from "@plms/shared/calendar/jalali";
 import { formatRecurrence, formatTime } from "@plms/shared/events/types";
 import { currencyOf } from "@plms/shared/finance/transaction-input";
 import type { Account } from "@plms/shared/finance/types";
 import messages from "@plms/shared/messages";
 import { formatTaskDetails } from "@plms/shared/tasks/types";
-import { tasksHref } from "@/modules/tasks/href";
-import { calendarHref } from "../href";
+import { itemHref } from "../href";
 import { KindMark } from "./kind-mark";
 import { PaymentAmount } from "./payment-amount";
 
@@ -21,10 +17,18 @@ interface AgendaRowProps {
   today: IsoDate;
   /** For a list that is not grouped by day. */
   showDate?: boolean;
+  /** The calendar in which an event opens. */
+  system?: CalendarSystem;
 }
 
 /** The whole row is the link, so it is easy to touch. */
-export function AgendaRow({ item, accounts, today, showDate }: AgendaRowProps) {
+export function AgendaRow({
+  item,
+  accounts,
+  today,
+  showDate,
+  system,
+}: AgendaRowProps) {
   const isOverdue = item.kind !== "event" && item.date < today;
   return (
     <li className="relative flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3">
@@ -32,7 +36,7 @@ export function AgendaRow({ item, accounts, today, showDate }: AgendaRowProps) {
         <p className="flex items-center gap-2">
           <KindMark kind={item.kind} />
           <Link
-            href={hrefOf(item)}
+            href={itemHref(item, system)}
             className="min-w-0 font-medium wrap-anywhere after:absolute after:inset-0 hover:underline"
           >
             {agendaTitle(item)}
@@ -60,17 +64,6 @@ export function AgendaRow({ item, accounts, today, showDate }: AgendaRowProps) {
       )}
     </li>
   );
-}
-
-function hrefOf(item: AgendaItem): string {
-  switch (item.kind) {
-    case "event":
-      return calendarHref({ kinds: [...AGENDA_KINDS], day: item.date });
-    case "task":
-      return tasksHref("open");
-    case "payment":
-      return "/finance/planned";
-  }
 }
 
 function detailsOf(item: AgendaItem): string[] {

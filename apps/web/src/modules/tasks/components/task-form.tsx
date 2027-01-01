@@ -32,21 +32,27 @@ const t = messages.tasks;
 
 interface TaskFormProps {
   task?: Task;
+  /** The title suggested for a new task. */
+  defaultTitle?: string;
   /** The due date suggested for a new task. */
   defaultDueOn: IsoDate | null;
   today: IsoDate;
+  /** Called before onClose when it is stored. */
+  onSaved?: () => void;
   onClose: () => void;
 }
 
 export function TaskForm({
   task,
+  defaultTitle = "",
   defaultDueOn,
   today,
+  onSaved,
   onClose,
 }: TaskFormProps) {
   // Chosen once per form, so that submitting again cannot record it twice.
   const [newId] = useState(() => crypto.randomUUID());
-  const [title, setTitle] = useState(task?.title ?? "");
+  const [title, setTitle] = useState(task?.title ?? defaultTitle);
   const [description, setDescription] = useState(task?.description ?? "");
   const [status, setStatus] = useState<TaskStatus>(task?.status ?? "todo");
   const [priority, setPriority] = useState<TaskPriority>(
@@ -112,7 +118,9 @@ export function TaskForm({
           body: { id: newId, ...body },
           conflict: t.conflict,
         });
-    if (saved) onClose();
+    if (!saved) return;
+    onSaved?.();
+    onClose();
   }
 
   return (

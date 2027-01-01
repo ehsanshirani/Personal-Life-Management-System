@@ -5,5 +5,6 @@ import { RemindersService } from './reminders.service.js';
 @Module({
   controllers: [RemindersController],
   providers: [RemindersService],
+  exports: [RemindersService],
 })
 export class RemindersModule {}

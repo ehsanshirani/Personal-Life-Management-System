@@ -10,6 +10,8 @@ import {
   jsonb,
   pgEnum,
   pgTable,
+  primaryKey,
+  smallint,
   text,
   time,
   timestamp,
@@ -464,5 +466,63 @@ export const notes = pgTable(
   (table) => [
     check('notes_not_empty', sql`${table.title} <> '' or ${table.body} <> ''`),
     index().on(table.ownerId, table.updatedAt),
+  ],
+);
+
+/** The key pair that identifies this server to push services. One row at most. */
+export const pushKeys = pgTable(
+  'push_keys',
+  {
+    id: smallint().primaryKey().default(1),
+    publicKey: text('public_key').notNull(),
+    privateKey: text('private_key').notNull(),
+    createdAt,
+  },
+  (table) => [check('push_keys_one_row', sql`${table.id} = 1`)],
+);
+
+/** A browser that gets reminders. It ends together with its session. */
+export const pushSubscriptions = pgTable('push_subscriptions', {
+  id: uuid().primaryKey().defaultRandom(),
+  sessionHash: text('session_hash')
+    .notNull()
+    .unique()
+    .references(() => sessions.tokenHash, { onDelete: 'cascade' }),
+  /** Address at the push service of the browser. */
+  endpoint: text().notNull().unique(),
+  p256dh: text().notNull(),
+  auth: text().notNull(),
+  /** Where the user is. Reminders of whole days depend on it. */
+  timeZone: text('time_zone').notNull(),
+  /** Reminders from before this moment are not sent. */
+  createdAt,
+});
+
+/** One row for each reminder time and browser, so that nothing is sent twice. */
+export const pushDeliveries = pgTable(
+  'push_deliveries',
+  {
+    subscriptionId: uuid('subscription_id')
+      .notNull()
+      .references(() => pushSubscriptions.id, { onDelete: 'cascade' }),
+    reminderId: uuid('reminder_id')
+      .notNull()
+      .references(() => reminders.id, { onDelete: 'cascade' }),
+    remindAt: timestamp('remind_at', { withTimezone: true }).notNull(),
+    attempts: integer().notNull().default(0),
+    /** Not tried again before this moment. */
+    nextAttemptAt: timestamp('next_attempt_at', {
+      withTimezone: true,
+    }).notNull(),
+    deliveredAt: timestamp('delivered_at', { withTimezone: true }),
+    /** HTTP status or a short reason of the last failure. */
+    lastError: text('last_error'),
+  },
+  (table) => [
+    primaryKey({
+      columns: [table.subscriptionId, table.reminderId, table.remindAt],
+    }),
+    index().on(table.reminderId),
+    index().on(table.remindAt),
   ],
 );

@@ -3,17 +3,16 @@ import messages from "@plms/shared/messages";
 import { quietButton } from "@/shared/components/styles";
 import {
   formatMonth,
-  type CalendarSystem,
-} from "@plms/shared/calendar/calendar-system";
-import { shiftMonth, type JalaliMonth } from "@plms/shared/calendar/jalali";
+  shiftMonth,
+  type JalaliMonth,
+} from "@plms/shared/calendar/jalali";
 
 interface MonthNavProps {
   month: JalaliMonth;
-  system?: CalendarSystem;
   href: (month: JalaliMonth) => string;
 }
 
-export function MonthNav({ month, system = "jalali", href }: MonthNavProps) {
+export function MonthNav({ month, href }: MonthNavProps) {
   return (
     <nav
       aria-label={messages.calendar.month}
@@ -23,7 +22,7 @@ export function MonthNav({ month, system = "jalali", href }: MonthNavProps) {
         {messages.calendar.previousMonth}
       </Link>
       <span aria-current="date" className="min-w-28 text-center font-bold">
-        {formatMonth(month, system)}
+        {formatMonth(month)}
       </span>
       <Link href={href(shiftMonth(month, 1))} className={quietButton}>
         {messages.calendar.nextMonth}

@@ -29,8 +29,11 @@ interface Source {
 export class RemindersService {
   constructor(@InjectDrizzle() private readonly db: NodePgDatabase) {}
 
-  async findAll(ownerId: string, { timeZone }: ListReminders) {
-    const now = new Date();
+  async findAll(
+    ownerId: string,
+    { timeZone }: ListReminders,
+    now = new Date(),
+  ) {
     const sources = (
       await Promise.all([
         this.ofEvents(ownerId, now, timeZone),

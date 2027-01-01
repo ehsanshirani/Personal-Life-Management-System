@@ -195,11 +195,10 @@ describe('Debts (e2e)', () => {
   it('records a retried request once', async () => {
     const id = randomUUID();
     const body = debt({ id, transfer: lent() });
-    const [first, second] = await Promise.all([
-      post(body).expect(201),
-      post(body).expect(201),
-    ]);
-    expect(second.body).toEqual(first.body);
+    const [first, ...others] = await Promise.all(
+      Array.from({ length: 10 }, () => post(body).expect(201)),
+    );
+    for (const other of others) expect(other.body).toEqual(first.body);
     await post(body).expect(201);
     expect(await balance(id)).toBe(700);
     expect(await balance(bankId)).toBe(-700);

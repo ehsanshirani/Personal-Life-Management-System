@@ -27,19 +27,26 @@ const t = messages.transactions;
 interface TransactionFormProps {
   accounts: Account[];
   categories: Category[];
+  initial?: TransactionInput;
+  onSaved?: () => void;
 }
 
 export function TransactionForm({
   accounts,
   categories,
+  initial,
+  onSaved,
 }: TransactionFormProps) {
   // Chosen once per form, so that submitting again cannot record it twice.
   const [id] = useState(() => randomUUID());
-  const [input, setInput] = useState<TransactionInput>(() => ({
-    ...toMoneyInput(accounts),
-    occurredOn: today(),
-    description: "",
-  }));
+  const [input, setInput] = useState<TransactionInput>(
+    () =>
+      initial ?? {
+        ...toMoneyInput(accounts),
+        occurredOn: today(),
+        description: "",
+      },
+  );
   const [errors, setErrors] = useState<MoneyErrors>({});
   const { mutate, pending, error } = useMutation();
   const closeForm = useCloseForm();
@@ -70,7 +77,9 @@ export function TransactionForm({
       },
       { conflict: t.conflict },
     );
-    if (saved) closeForm();
+    if (!saved) return;
+    onSaved?.();
+    closeForm();
   }
 
   return (

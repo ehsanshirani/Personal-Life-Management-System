@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import messages from "@plms/shared/messages";
+import { PushSettings } from "@/modules/push/push-settings";
 import { DataExport } from "@/modules/settings/data-export";
 import { DataRestore } from "@/modules/settings/data-restore";
 import { PasswordForm } from "@/modules/settings/password-form";
@@ -14,6 +15,14 @@ export default function SettingsPage() {
   return (
     <PageFrame title={t.title}>
       <div className="flex flex-col gap-10">
+        <section aria-labelledby="notifications">
+          <h2 id="notifications" className="mb-1 text-lg font-bold">
+            {messages.push.title}
+          </h2>
+          <p className="mb-4 text-subtle">{messages.push.intro}</p>
+          <PushSettings />
+        </section>
+
         <section aria-labelledby="data">
           <h2 id="data" className="mb-1 text-lg font-bold">
             {t.data.title}

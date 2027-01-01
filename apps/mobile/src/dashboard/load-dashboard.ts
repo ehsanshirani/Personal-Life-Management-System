@@ -8,7 +8,7 @@ import {
 import type { EventRange } from "@plms/shared/events/types";
 import { ownAccounts } from "@plms/shared/finance/accounts";
 import { dueSoon, type PlannedTransaction } from "@plms/shared/finance/planned";
-import type { Account, Summary } from "@plms/shared/finance/types";
+import type { Account, Category, Summary } from "@plms/shared/finance/types";
 import type { ReminderList } from "@plms/shared/reminders/types";
 import type { TaskPage } from "@plms/shared/tasks/types";
 import type { Api } from "@/api/client";
@@ -21,20 +21,29 @@ export async function loadDashboard(api: Api) {
   const date = today();
   const tasks = (view: "overdue" | "today") =>
     api.get<TaskPage>("/tasks", { view, today: date, limit: TASK_LIMIT });
-  const [reminders, planned, overdue, dueToday, events, accounts, summary] =
-    await Promise.all([
-      api.get<ReminderList>("/reminders", { timeZone: TIME_ZONE }),
-      api.get<PlannedTransaction[]>("/finance/planned"),
-      tasks("overdue"),
-      tasks("today"),
-      api.get<EventRange>("/events", {
-        from: date,
-        to: addDays(date, EVENT_DAYS - 1),
-        timeZone: TIME_ZONE,
-      }),
-      api.get<Account[]>("/finance/accounts"),
-      api.get<Summary>("/finance/summary", monthRange(fromIsoDate(date))),
-    ]);
+  const [
+    reminders,
+    planned,
+    overdue,
+    dueToday,
+    events,
+    accounts,
+    categories,
+    summary,
+  ] = await Promise.all([
+    api.get<ReminderList>("/reminders", { timeZone: TIME_ZONE }),
+    api.get<PlannedTransaction[]>("/finance/planned"),
+    tasks("overdue"),
+    tasks("today"),
+    api.get<EventRange>("/events", {
+      from: date,
+      to: addDays(date, EVENT_DAYS - 1),
+      timeZone: TIME_ZONE,
+    }),
+    api.get<Account[]>("/finance/accounts"),
+    api.get<Category[]>("/finance/categories"),
+    api.get<Summary>("/finance/summary", monthRange(fromIsoDate(date))),
+  ]);
   const items = [...overdue.items, ...dueToday.items];
   return {
     date,
@@ -47,6 +56,7 @@ export async function loadDashboard(api: Api) {
     /** Archived ones too, because a planned transaction can use one. */
     allAccounts: accounts,
     accounts: ownAccounts(accounts),
+    categories,
     summary,
   };
 }

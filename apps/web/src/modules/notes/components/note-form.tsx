@@ -12,13 +12,22 @@ const t = messages.notes;
 
 interface NoteFormProps {
   note?: Note;
+  /** The title suggested for a new note. */
+  defaultTitle?: string;
+  /** Called before onClose when it is stored. */
+  onSaved?: () => void;
   onClose: () => void;
 }
 
-export function NoteForm({ note, onClose }: NoteFormProps) {
+export function NoteForm({
+  note,
+  defaultTitle = "",
+  onSaved,
+  onClose,
+}: NoteFormProps) {
   // Chosen once per form, so that submitting again cannot record it twice.
   const [newId] = useState(() => crypto.randomUUID());
-  const [title, setTitle] = useState(note?.title ?? "");
+  const [title, setTitle] = useState(note?.title ?? defaultTitle);
   const [text, setText] = useState(note?.body ?? "");
   const [tagsText, setTagsText] = useState(formatTags(note?.tags ?? []));
   const [pinned, setPinned] = useState(note?.pinned ?? false);
@@ -41,7 +50,9 @@ export function NoteForm({ note, onClose }: NoteFormProps) {
           body: { id: newId, ...body },
           conflict: t.conflict,
         });
-    if (saved) onClose();
+    if (!saved) return;
+    onSaved?.();
+    onClose();
   }
 
   return (

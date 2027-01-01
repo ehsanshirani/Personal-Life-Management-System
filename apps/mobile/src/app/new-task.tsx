@@ -7,6 +7,7 @@ import { TASK_PRIORITIES, type TaskPriority } from "@plms/shared/tasks/types";
 import { randomUUID } from "expo-crypto";
 import { useState } from "react";
 import { useMutation } from "@/api/use-mutation";
+import { useHandoff } from "@/capture/use-handoff";
 import { RepeatFields } from "@/events/repeat-fields";
 import { OptionalDateField } from "@/ui/date-field";
 import { ChoiceField, TextField } from "@/ui/fields";
@@ -18,11 +19,14 @@ const t = messages.tasks;
 type Errors = Partial<Record<"title" | "until" | "checklist" | "tags", string>>;
 
 export default function NewTaskScreen() {
+  const handoff = useHandoff();
   // Chosen once per form, so that submitting again cannot record it twice.
   const [id] = useState(() => randomUUID());
   const [date] = useState(() => today());
-  const [title, setTitle] = useState("");
-  const [dueOn, setDueOn] = useState<string | null>(date);
+  const [title, setTitle] = useState(handoff?.capture.title ?? "");
+  const [dueOn, setDueOn] = useState<string | null>(
+    handoff ? handoff.capture.date : date,
+  );
   const [priority, setPriority] = useState<TaskPriority>("normal");
   const [description, setDescription] = useState("");
   const [repeat, setRepeat] = useState(() => newEventInput(date).repeat);
@@ -68,7 +72,9 @@ export default function NewTaskScreen() {
       },
       { conflict: t.conflict },
     );
-    if (saved) closeForm();
+    if (!saved) return;
+    handoff?.onSaved();
+    closeForm();
   }
 
   return (

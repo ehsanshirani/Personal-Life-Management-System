@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import messages from "@plms/shared/messages";
 import { LogoutButton } from "@/modules/auth/logout-button";
+import { PushStart } from "@/modules/push/push-start";
 import { ReminderBadge } from "@/modules/reminders/components/reminder-badge";
 import { NavLinks } from "@/shared/components/nav-links";
 import { quietButton } from "@/shared/components/styles";
@@ -50,6 +51,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
       <main id="content" className="mx-auto w-full max-w-5xl px-4 py-8">
         {children}
       </main>
+      <PushStart />
     </>
   );
 }

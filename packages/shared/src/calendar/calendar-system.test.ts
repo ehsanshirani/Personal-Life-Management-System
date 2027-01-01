@@ -4,10 +4,13 @@ import {
   CALENDAR_SYSTEMS,
   daysBetween,
   fromIsoDate,
+  isSupportedYear,
   monthGrid,
   parseIsoDate,
   parseMonthKey,
   weekdayOf,
+  weekOf,
+  yearRange,
 } from "./calendar-system";
 
 describe("monthGrid", () => {
@@ -59,6 +62,53 @@ describe("dates", () => {
   it("counts days over a year", () => {
     expect(addDays("2026-12-31", 1)).toBe("2027-01-01");
     expect(daysBetween("2026-12-28", "2027-01-02")).toBe(5);
+  });
+});
+
+describe("weekOf", () => {
+  it("is the same for every day from Saturday to Friday", () => {
+    const week = weekOf("2026-12-26");
+    expect(week).toHaveLength(7);
+    expect(week[0]).toBe("2026-12-26");
+    expect(week[6]).toBe("2027-01-01");
+    for (const day of week) expect(weekOf(day)).toEqual(week);
+    expect(weekOf("2027-01-02")[0]).toBe("2027-01-02");
+  });
+});
+
+describe("yearRange", () => {
+  it("is the whole year of the chosen calendar", () => {
+    expect(yearRange(1405, "jalali")).toEqual({
+      from: "2026-03-21",
+      to: "2027-03-20",
+    });
+    expect(yearRange(2028, "gregorian")).toEqual({
+      from: "2028-01-01",
+      to: "2028-12-31",
+    });
+  });
+
+  it("has at most 366 days, all of which a URL can name", () => {
+    for (const system of CALENDAR_SYSTEMS) {
+      const years = Array.from({ length: 400 }, (_, index) =>
+        system === "jalali" ? 1200 + index : 1800 + index,
+      ).filter((year) => isSupportedYear(year, system));
+      expect(years.length).toBeGreaterThan(190);
+      for (const year of years) {
+        const { from, to } = yearRange(year, system);
+        expect([365, 366]).toContain(daysBetween(from, to) + 1);
+        expect(parseIsoDate(from)).toBe(from);
+        expect(parseIsoDate(to)).toBe(to);
+      }
+    }
+  });
+
+  it("knows which years are out of reach", () => {
+    expect(isSupportedYear(1300, "jalali")).toBe(false);
+    expect(isSupportedYear(1499, "jalali")).toBe(false);
+    expect(isSupportedYear(1405, "gregorian")).toBe(false);
+    expect(isSupportedYear(2026, "jalali")).toBe(false);
+    expect(isSupportedYear(9999, "jalali")).toBe(false);
   });
 });
 

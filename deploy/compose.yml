@@ -51,7 +51,7 @@ services:
     build:
       context: ..
       dockerfile: apps/api/Dockerfile
-    networks: [app, database]
+    networks: [app, database, outbound]
     depends_on:
       migrate: { condition: service_completed_successfully }
 
@@ -113,6 +113,9 @@ networks:
     internal: true
   database:
     internal: true
+  # Lets the API send notifications to the push services of browsers. No port
+  # is published, so nothing gets in this way.
+  outbound:
 
 volumes:
   postgres-data:

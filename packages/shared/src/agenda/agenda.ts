@@ -51,8 +51,9 @@ export function buildAgenda({
   for (const occurrence of occurrences) {
     const event = eventsById.get(occurrence.eventId);
     if (!event) continue;
-    const { startOn, startTime, endOn } = occurrence;
-    const last = endOn < to ? endOn : to;
+    const { startOn, startTime } = occurrence;
+    const end = lastDay(occurrence);
+    const last = end < to ? end : to;
     for (
       let date = startOn > from ? startOn : from;
       date <= last;
@@ -78,6 +79,11 @@ export function buildAgenda({
   return [...itemsByDay]
     .map(([date, items]) => ({ date, items: items.sort(byOrder) }))
     .sort((a, b) => (a.date < b.date ? -1 : 1));
+}
+
+/** An event that ends at midnight takes nothing of the day that begins then. */
+function lastDay({ startOn, endOn, endTime }: Occurrence): IsoDate {
+  return endTime === "00:00" && endOn > startOn ? addDays(endOn, -1) : endOn;
 }
 
 /** Keeps only these kinds, and leaves out the days that become empty. */

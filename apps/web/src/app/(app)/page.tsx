@@ -16,6 +16,7 @@ import {
 } from "@plms/shared/calendar/jalali";
 import { formatLunarDate } from "@plms/shared/calendar/lunar";
 import { DayOccasions } from "@/modules/agenda/components/day-occasions";
+import { QuickCapture } from "@/modules/capture/quick-capture";
 import { EventAgenda } from "@/modules/dashboard/components/event-agenda";
 import { QuickAdd } from "@/modules/dashboard/components/quick-add";
 import { TaskAgenda } from "@/modules/dashboard/components/task-agenda";
@@ -83,7 +84,7 @@ async function Dashboard() {
 
   return (
     <div className="flex flex-col gap-10">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="flex flex-col gap-6">
         <div>
           <p className="text-lg font-bold">
             {messages.calendar.weekdays[weekdayOf(date)]}{" "}
@@ -94,7 +95,14 @@ async function Dashboard() {
           </p>
           <DayOccasions day={date} />
         </div>
-        <QuickAdd accounts={accounts} categories={categories} today={date} />
+        <div className={`${card} flex flex-col gap-4 p-4 sm:p-6`}>
+          <QuickCapture
+            accounts={accounts}
+            categories={categories}
+            today={date}
+          />
+          <QuickAdd accounts={accounts} categories={categories} today={date} />
+        </div>
       </div>
 
       {reminders.due.length > 0 && (

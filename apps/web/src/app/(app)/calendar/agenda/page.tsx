@@ -8,18 +8,19 @@ import {
 } from "@plms/shared/agenda/agenda";
 import {
   addDays,
+  CALENDAR_SYSTEMS,
+  formatDate,
   parseIsoDate,
   weekdayOf,
 } from "@plms/shared/calendar/calendar-system";
-import { formatDate, today, type IsoDate } from "@plms/shared/calendar/jalali";
+import { today, type IsoDate } from "@plms/shared/calendar/jalali";
 import { toPersianDigits } from "@plms/shared/digits";
 import { isOpen } from "@plms/shared/finance/planned";
 import messages from "@plms/shared/messages";
-import { AgendaControls } from "@/modules/agenda/components/agenda-controls";
 import { AgendaRow } from "@/modules/agenda/components/agenda-row";
 import { DayOccasions } from "@/modules/agenda/components/day-occasions";
-import { ViewSwitch } from "@/modules/agenda/components/view-switch";
-import { agendaHref, calendarHref, parseKinds } from "@/modules/agenda/href";
+import { CalendarHeader } from "@/modules/agenda/components/calendar-header";
+import { agendaHref, parseKinds } from "@/modules/agenda/href";
 import { getEvents } from "@/modules/events/queries";
 import {
   getAccounts,
@@ -59,6 +60,9 @@ async function Agenda({
   const to = addDays(from, DAYS - 1);
   const kinds = parseKinds(read("kinds"));
   const startsToday = from === date;
+  const system =
+    CALENDAR_SYSTEMS.find((item) => item === params.system) ?? "jalali";
+  const href = (day?: IsoDate) => agendaHref({ kinds, system, day });
 
   const [events, tasks, overdueTasks, planned, due, accounts] =
     await Promise.all([
@@ -110,43 +114,22 @@ async function Agenda({
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-2">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <ViewSwitch
-            current="agenda"
-            monthHref={calendarHref({
-              kinds,
-              day: startsToday ? undefined : from,
-            })}
-            agendaHref={agendaHref(kinds, startsToday ? undefined : from)}
-          />
-          <nav aria-label={t.rangeLabel} className="flex items-center gap-1">
-            <Link
-              href={agendaHref(kinds, addDays(from, -DAYS))}
-              className={quietButton}
-            >
-              {t.previous}
-            </Link>
-            <Link
-              href={agendaHref(kinds)}
-              aria-current={startsToday ? "true" : undefined}
-              className={`${quietButton} aria-[current=true]:bg-muted aria-[current=true]:text-primary`}
-            >
-              {messages.calendar.today}
-            </Link>
-            <Link
-              href={agendaHref(kinds, addDays(from, DAYS))}
-              className={quietButton}
-            >
-              {t.next}
-            </Link>
-          </nav>
-        </div>
-        <AgendaControls kinds={kinds} />
-        <p className="text-sm text-subtle">
-          {formatDate(from)} {messages.events.to} {formatDate(to)}
-        </p>
-      </div>
+      <CalendarHeader
+        view="agenda"
+        system={system}
+        kinds={kinds}
+        day={from}
+        today={date}
+        title={`${formatDate(from, system)} ${messages.events.to} ${formatDate(to, system)}`}
+        navLabel={t.rangeLabel}
+        previous={{ href: href(addDays(from, -DAYS)), label: t.previous }}
+        current={{
+          href: href(),
+          label: messages.calendar.today,
+          isShown: startsToday,
+        }}
+        next={{ href: href(addDays(from, DAYS)), label: t.next }}
+      />
 
       {overdue.length > 0 && (
         <section aria-labelledby="overdue">
@@ -177,7 +160,7 @@ async function Agenda({
           <div className="mb-2">
             <h2 id={`day-${day.date}`} className="font-bold">
               {messages.calendar.weekdays[weekdayOf(day.date)]}{" "}
-              {formatDate(day.date)}
+              {formatDate(day.date, system)}
               <NearDay day={day.date} today={date} />
             </h2>
             <DayOccasions day={day.date} />
@@ -189,6 +172,7 @@ async function Agenda({
                 item={item}
                 accounts={accounts}
                 today={date}
+                system={system}
               />
             ))}
           </ul>

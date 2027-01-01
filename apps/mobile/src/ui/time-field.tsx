@@ -7,13 +7,24 @@ import { Text } from "./text";
 const { hour: HOUR, minute: MINUTE } = messages.reminders.units;
 const MINUTE_STEP = 5;
 
-const options = (count: number, step: number): Option<string>[] =>
-  Array.from({ length: count / step }, (_, index) => {
-    const value = String(index * step).padStart(2, "0");
-    return { value, label: toPersianDigits(value) };
-  });
+const toOption = (value: string): Option<string> => ({
+  value,
+  label: toPersianDigits(value),
+});
+const options = (count: number, step: number) =>
+  Array.from({ length: count / step }, (_, index) =>
+    toOption(String(index * step).padStart(2, "0")),
+  );
 const hours = options(24, 1);
 const minutes = options(60, MINUTE_STEP);
+
+/** A time such as 17:42 that was not chosen here keeps its own minute. */
+const minutesWith = (minute: string) =>
+  minutes.some(({ value }) => value === minute)
+    ? minutes
+    : [...minutes, toOption(minute)].sort((a, b) =>
+        a.value.localeCompare(b.value),
+      );
 
 interface TimeFieldProps {
   label: string;
@@ -44,7 +55,7 @@ export function TimeField({ label, value, onChange, error }: TimeFieldProps) {
           <Picker
             label={`${label} (${MINUTE})`}
             value={minute}
-            options={minutes}
+            options={minutesWith(minute)}
             onChange={(minute) => onChange(`${hour}:${minute}`)}
           />
         </View>

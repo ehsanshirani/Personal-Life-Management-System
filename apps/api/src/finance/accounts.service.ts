@@ -40,7 +40,8 @@ export class AccountsService {
       const [created] = await tx
         .insert(accounts)
         .values({ ...input, ownerId })
-        .onConflictDoNothing({ target: accounts.id })
+        // Two keys have the id, and requests at the same time can meet either.
+        .onConflictDoNothing()
         .returning({ id: accounts.id });
       if (!created) {
         // The id was used before: a retry of the same request returns the stored account.

@@ -11,6 +11,7 @@ import {
   readTransaction,
   toMoneyInput,
   type MoneyErrors,
+  type TransactionInput,
 } from "@plms/shared/finance/transaction-input";
 import type {
   Account,
@@ -23,27 +24,35 @@ const t = messages.transactions;
 
 interface TransactionFormProps {
   transaction?: Transaction;
+  /** What a new transaction starts with. */
+  initial?: TransactionInput;
   accounts: Account[];
   categories: Category[];
   today: IsoDate;
+  /** Called before onClose when it is stored. */
+  onSaved?: () => void;
   onClose: () => void;
 }
 
 export function TransactionForm({
   transaction,
+  initial,
   accounts,
   categories,
   today,
+  onSaved,
   onClose,
 }: TransactionFormProps) {
   // Chosen once per form, so that submitting again cannot record it twice.
   const [newId] = useState(() => crypto.randomUUID());
-  const [money, setMoney] = useState(() => toMoneyInput(accounts, transaction));
+  const [money, setMoney] = useState(
+    () => initial ?? toMoneyInput(accounts, transaction),
+  );
   const [occurredOn, setOccurredOn] = useState(
-    transaction?.occurredOn ?? today,
+    transaction?.occurredOn ?? initial?.occurredOn ?? today,
   );
   const [description, setDescription] = useState(
-    transaction?.description ?? "",
+    transaction?.description ?? initial?.description ?? "",
   );
   const [errors, setErrors] = useState<MoneyErrors>({});
   const { mutate, pending, error } = useMutation();
@@ -68,7 +77,9 @@ export function TransactionForm({
           body: { id: newId, ...body },
           conflict: t.conflict,
         });
-    if (saved) onClose();
+    if (!saved) return;
+    onSaved?.();
+    onClose();
   }
 
   return (

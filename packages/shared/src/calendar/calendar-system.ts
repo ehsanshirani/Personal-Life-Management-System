@@ -20,6 +20,11 @@ export type CalendarSystem = (typeof CALENDAR_SYSTEMS)[number];
 const DAY = 86_400_000;
 const FIRST_GREGORIAN_YEAR = 1922;
 const LAST_GREGORIAN_YEAR = 2120;
+/** The years of which parseIsoDate accepts every day. */
+const SUPPORTED_YEARS = {
+  jalali: [1301, 1498],
+  gregorian: [FIRST_GREGORIAN_YEAR, LAST_GREGORIAN_YEAR],
+};
 
 const pad = (value: number, length = 2) => String(value).padStart(length, "0");
 
@@ -63,6 +68,28 @@ export function monthGrid(
   return Array.from({ length: daysBetween(start, end) + 1 }, (_, index) =>
     addDays(start, index),
   );
+}
+
+/** The seven days of the week of this day, from Saturday to Friday. */
+export function weekOf(day: IsoDate): IsoDate[] {
+  const start = addDays(day, -weekdayOf(day));
+  return Array.from({ length: 7 }, (_, index) => addDays(start, index));
+}
+
+export function isSupportedYear(year: number, system: CalendarSystem): boolean {
+  const [first, last] = SUPPORTED_YEARS[system];
+  return year >= first && year <= last;
+}
+
+/** The first and the last day of a supported year. */
+export function yearRange(
+  year: number,
+  system: CalendarSystem,
+): { from: IsoDate; to: IsoDate } {
+  return {
+    from: firstDayOf({ year, month: 1 }, system),
+    to: addDays(firstDayOf({ year: year + 1, month: 1 }, system), -1),
+  };
 }
 
 /** Reads a date from a URL. Null when it is not a day of a supported year. */

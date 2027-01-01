@@ -5,7 +5,7 @@
 
 ## Context
 
-An event, a task, or a planned transaction can have several reminders. Events can repeat forever, and their date can change. The first version shows reminders inside the app only. Delivery through other channels comes later.
+An event, a task, or a planned transaction can have several reminders. Events can repeat forever, and their date can change. Reminders are shown inside the app. [ADR 0022](0022-web-push.md) adds notifications while the app is closed.
 
 ## Decision
 
@@ -21,6 +21,5 @@ An event, a task, or a planned transaction can have several reminders. Events ca
 
 ## Consequences
 
-- There is no scheduled job yet, so nothing arrives while the app is closed.
-- Web Push or email needs a scheduled job and a record of each delivery to prevent duplicates. The job can use the same calculation, but it needs the time zone of the user to be stored.
-- The API computes every reminder of the user on each request. This is fine for the data of one person.
+- The list in the app and the delivery of notifications use the same calculation.
+- The API computes every reminder of the user on each request, and every minute for each browser with notifications. This is fine for the data of one person.

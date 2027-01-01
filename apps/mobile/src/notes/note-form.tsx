@@ -11,11 +11,19 @@ import { DeleteNoteButton } from "./delete-note-button";
 
 const t = messages.notes;
 
+interface NoteFormProps {
+  /** The one to edit. */
+  note?: Note;
+  /** Of a new note. */
+  initialTitle?: string;
+  onSaved?: () => void;
+}
+
 /** A new note, or the one to edit. */
-export function NoteForm({ note }: { note?: Note }) {
+export function NoteForm({ note, initialTitle = "", onSaved }: NoteFormProps) {
   // Chosen once per form, so that submitting again cannot record it twice.
   const [newId] = useState(() => randomUUID());
-  const [title, setTitle] = useState(note?.title ?? "");
+  const [title, setTitle] = useState(note?.title ?? initialTitle);
   const [body, setBody] = useState(note?.body ?? "");
   const [tagText, setTagText] = useState(() => formatTags(note?.tags ?? []));
   const [pinned, setPinned] = useState(note?.pinned ?? false);
@@ -39,7 +47,9 @@ export function NoteForm({ note }: { note?: Note }) {
         : { method: "POST", path: "/notes", body: { id: newId, ...fields } },
       { conflict: t.conflict },
     );
-    if (saved) closeForm();
+    if (!saved) return;
+    onSaved?.();
+    closeForm();
   }
 
   return (
